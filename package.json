@@ -1,0 +1,17 @@
+{
+  "name": "smart-kisan-saathi",
+  "version": "1.0.0",
+  "description": "Smart Kisan Saathi - डिजिटल किसान साथी PWA",
+  "main": "script.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "kisan",
+    "farming",
+    "pwa",
+    "agriculture"
+  ],
+  "author": "",
+  "license": "ISC"
+}

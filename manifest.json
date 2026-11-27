@@ -1,0 +1,21 @@
+{
+  "name": "Smart Kisan Saathi - डिजिटल किसान साथी",
+  "short_name": "Kisan Saathi",
+  "description": "भारतीय किसानों के लिए आधुनिक डिजिटल खेती सहायक - फसल, खर्च, मंडी भाव, मौसम और AI सलाह।",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f7f5",
+  "theme_color": "#2e7d32",
+  "lang": "hi",
+  "categories": ["agriculture", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
