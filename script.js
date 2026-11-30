@@ -167,7 +167,7 @@ const I18N = {
         todaysMandiPrices: "Today's Mandi Prices",
         comparePrices: "Live government data — verify with your local mandi.",
         sampleRates: "Loading...",
-        thCrop: "Crop", thMandi: "Mandi", thState: "State",
+        thCrop: "Crop", thMandi: "Mandi", thMarketDate: "Market Date", thState: "State",
         thMinPrice: "Min Price", thMaxPrice: "Max Price", thAverage: "Average",
         bestMarketTitle: "Best Market Recommendation",
         aiTitle: "🤖 AI Farming Assistant",
@@ -255,7 +255,7 @@ const I18N = {
         printLedgerBtn: "🖨️ Print Ledger",
         doctorTitle: "🩺 Crop Doctor - Disease Diagnosis",
         doctorText: "Add a crop photo for an AI-assisted visual check, or use the symptom guide.",
-        doctorReady: "📷 Plant.id photo diagnosis",
+        doctorReady: "📷 AI photo diagnosis",
         doctorSelectTitle: "Diagnose Crop Disease",
         doctorSelectSub: "Select the symptoms you observe in your field.",
         doctorCropLabel: "🌾 Select Crop",
@@ -264,7 +264,7 @@ const I18N = {
         doctorTakePhoto: "📷 Take a photo",
         doctorChoosePhoto: "🖼️ Choose from gallery",
         doctorRemovePhoto: "Remove photo",
-        doctorPhotoNote: "The photo will be sent to Plant.id AI for analysis. A clear, close-up photo works best.",
+        doctorPhotoNote: "The photo will be sent to an AI crop-disease service for analysis. A clear, close-up photo works best.",
         doctorSafetyNote: "AI identification is only an estimate. Confirm with an agricultural expert before applying treatment; always follow product labels and local regulations.",
         doctorOrganicHeading: "🌿 Lower-risk steps",
         doctorChemicalHeading: "💊 Treatment guidance",
@@ -376,7 +376,7 @@ const I18N = {
         todaysMandiPrices: "आज के मंडी भाव",
         comparePrices: "सरकारी लाइव डेटा — अपनी स्थानीय मंडी से जांचें।",
         sampleRates: "लोड हो रहा है...",
-        thCrop: "फसल", thMandi: "मंडी", thState: "राज्य",
+        thCrop: "फसल", thMandi: "मंडी", thMarketDate: "मंडी तारीख", thState: "राज्य",
         thMinPrice: "न्यूनतम भाव", thMaxPrice: "अधिकतम भाव", thAverage: "औसत",
         bestMarketTitle: "सबसे अच्छा बाज़ार सुझाव",
         aiTitle: "🤖 AI खेती सहायक",
@@ -464,7 +464,7 @@ const I18N = {
         printLedgerBtn: "🖨️ बहीखाता प्रिंट करें",
         doctorTitle: "🩺 Crop Doctor - फसल रोग विशेषज्ञ",
         doctorText: "AI से फोटो जांचने के लिए फसल की फोटो जोड़ें, या लक्षण गाइड इस्तेमाल करें।",
-        doctorReady: "📷 Plant.id फोटो जांच",
+        doctorReady: "📷 AI फोटो जांच",
         doctorSelectTitle: "फसल और लक्षण की जांच करें",
         doctorSelectSub: "खेत में जो समस्या दिख रही है उसे नीचे से चुनें।",
         doctorCropLabel: "🌾 अपनी फसल चुनें",
@@ -473,7 +473,7 @@ const I18N = {
         doctorTakePhoto: "📷 फोटो लें",
         doctorChoosePhoto: "🖼️ गैलरी से फोटो चुनें",
         doctorRemovePhoto: "फोटो हटाएं",
-        doctorPhotoNote: "फोटो Plant.id AI को जांच के लिए भेजी जाएगी। साफ़, पास से ली गई फोटो बेहतर रहती है।",
+        doctorPhotoNote: "फोटो जांच के लिए AI फसल-रोग सेवा को भेजी जाएगी। साफ़, पास से ली गई फोटो बेहतर रहती है।",
         doctorSafetyNote: "AI की पहचान अनुमान है। दवा छिड़कने से पहले कृषि विशेषज्ञ से पुष्टि करें और हमेशा उत्पाद के लेबल व स्थानीय नियम मानें।",
         doctorOrganicHeading: "🌿 कम-जोखिम वाले कदम",
         doctorChemicalHeading: "💊 दवा संबंधी सलाह",
@@ -537,7 +537,7 @@ function applyLanguage(lang) {
 
 function updateGreeting(lang) {
     const name = typeof farmerProfile?.name === "string" ? farmerProfile.name.trim() : "";
-    const greeting = lang === "hi" ? `नमस्ते, ${name || "किसान"} 👨‍🌾` : `Hello, ${name || "Farmer"} 👨‍🌾`;
+    const greeting = lang === "hi" ? `नमस्ते, ${name || "मनीष कुमार"} 👨‍🌾` : `Hello, ${name || "Manish Kumar"} 👨‍🌾`;
     setText("greetingText", greeting);
 }
 
@@ -1059,70 +1059,296 @@ if (navigator.geolocation) {
    MANDI — LIVE AGMARKNET API
    ============================================================ */
 
-const MANDI_API = {
-    endpoint: "/api/mandi-rates",
-    allLimit: 5000
-};
+// Agar page alag dev server (localhost:3000) se khula hai to API calls server.js (4173) par jayengi.
+const API_BASE = location.port === "3000" && ["localhost", "127.0.0.1"].includes(location.hostname)
+    ? "http://127.0.0.1:4173"
+    : "";
+const MANDI_API = { endpoint: `${API_BASE}/api/mandi-rates` };
 
 let liveMandiCache = {};
 const MANDI_CACHE_MS = 15 * 60 * 1000;
 let lastApiStatus = "idle";
+const MANDI_STATE_ALIASES = new Map([
+    ["chattisgarh", "Chhattisgarh"],
+    ["keralam", "Kerala"]
+]);
 
-const SAMPLE_MANDI_DATA = [
-    // Uttar Pradesh
-    { crop: "Wheat", cropHi: "गेहूं", mandi: "Meerut", district: "Meerut", state: "Uttar Pradesh", cat: "grain", min: 2275, max: 2450, msp: 2275 },
-    { crop: "Potato", cropHi: "आलू", mandi: "Agra", district: "Agra", state: "Uttar Pradesh", cat: "vegetable", min: 1400, max: 1750, msp: 0 },
-    { crop: "Rice", cropHi: "धान", mandi: "Bareilly", district: "Bareilly", state: "Uttar Pradesh", cat: "grain", min: 2183, max: 2320, msp: 2183 },
-    { crop: "Sugarcane", cropHi: "गन्ना", mandi: "Muzaffarnagar", district: "Muzaffarnagar", state: "Uttar Pradesh", cat: "cash", min: 360, max: 380, msp: 340 },
-    // Punjab
-    { crop: "Wheat", cropHi: "गेहूं", mandi: "Khanna", district: "Ludhiana", state: "Punjab", cat: "grain", min: 2300, max: 2480, msp: 2275 },
-    { crop: "Rice", cropHi: "धान", mandi: "Amritsar", district: "Amritsar", state: "Punjab", cat: "grain", min: 2220, max: 2400, msp: 2183 },
-    { crop: "Cotton", cropHi: "कपास", mandi: "Bathinda", district: "Bathinda", state: "Punjab", cat: "cash", min: 6800, max: 7450, msp: 7121 },
-    { crop: "Potato", cropHi: "आलू", mandi: "Jalandhar", district: "Jalandhar", state: "Punjab", cat: "vegetable", min: 1350, max: 1650, msp: 0 },
-    // Haryana
-    { crop: "Wheat", cropHi: "गेहूं", mandi: "Karnal", district: "Karnal", state: "Haryana", cat: "grain", min: 2310, max: 2510, msp: 2275 },
-    { crop: "Mustard", cropHi: "सरसों", mandi: "Rohtak", district: "Rohtak", state: "Haryana", cat: "oilseed", min: 5680, max: 6150, msp: 5650 },
-    { crop: "Cotton", cropHi: "कपास", mandi: "Sirsa", district: "Sirsa", state: "Haryana", cat: "cash", min: 6950, max: 7520, msp: 7121 },
-    // Rajasthan
-    { crop: "Mustard", cropHi: "सरसों", mandi: "Alwar", district: "Alwar", state: "Rajasthan", cat: "oilseed", min: 5650, max: 6100, msp: 5650 },
-    { crop: "Soybean", cropHi: "सोयाबीन", mandi: "Kota", district: "Kota", state: "Rajasthan", cat: "oilseed", min: 4600, max: 4950, msp: 4600 },
-    { crop: "Bajra", cropHi: "बाजरा", mandi: "Jodhpur", district: "Jodhpur", state: "Rajasthan", cat: "grain", min: 2400, max: 2650, msp: 2500 },
-    // Madhya Pradesh
-    { crop: "Soybean", cropHi: "सोयाबीन", mandi: "Indore", district: "Indore", state: "Madhya Pradesh", cat: "oilseed", min: 4650, max: 5050, msp: 4600 },
-    { crop: "Wheat", cropHi: "गेहूं", mandi: "Ujjain", district: "Ujjain", state: "Madhya Pradesh", cat: "grain", min: 2320, max: 2540, msp: 2275 },
-    { crop: "Chana", cropHi: "चना", mandi: "Jabalpur", district: "Jabalpur", state: "Madhya Pradesh", cat: "pulse", min: 5400, max: 5850, msp: 5440 },
-    { crop: "Garlic", cropHi: "लहसुन", mandi: "Neemuch", district: "Neemuch", state: "Madhya Pradesh", cat: "vegetable", min: 9500, max: 14000, msp: 0 },
-    // Maharashtra
-    { crop: "Onion", cropHi: "प्याज़", mandi: "Nashik", district: "Nashik", state: "Maharashtra", cat: "vegetable", min: 1800, max: 2400, msp: 0 },
-    { crop: "Rice", cropHi: "धान", mandi: "Gondia", district: "Gondia", state: "Maharashtra", cat: "grain", min: 2183, max: 2350, msp: 2183 },
-    { crop: "Cotton", cropHi: "कपास", mandi: "Akola", district: "Akola", state: "Maharashtra", cat: "cash", min: 7000, max: 7600, msp: 7121 },
-    { crop: "Soybean", cropHi: "सोयाबीन", mandi: "Latur", district: "Latur", state: "Maharashtra", cat: "oilseed", min: 4620, max: 4980, msp: 4600 },
-    // Gujarat
-    { crop: "Groundnut", cropHi: "मूंगफली", mandi: "Rajkot", district: "Rajkot", state: "Gujarat", cat: "oilseed", min: 6200, max: 6850, msp: 6377 },
-    { crop: "Cotton", cropHi: "कपास", mandi: "Amreli", district: "Amreli", state: "Gujarat", cat: "cash", min: 6900, max: 7550, msp: 7121 },
-    { crop: "Sugarcane", cropHi: "गन्ना", mandi: "Surat", district: "Surat", state: "Gujarat", cat: "cash", min: 350, max: 375, msp: 340 },
-    // Bihar
-    { crop: "Rice", cropHi: "धान", mandi: "Patna", district: "Patna", state: "Bihar", cat: "grain", min: 2183, max: 2340, msp: 2183 },
-    { crop: "Maize", cropHi: "मक्का", mandi: "Muzaffarpur", district: "Muzaffarpur", state: "Bihar", cat: "grain", min: 2050, max: 2280, msp: 2090 },
-    { crop: "Potato", cropHi: "आलू", mandi: "Nalanda", district: "Nalanda", state: "Bihar", cat: "vegetable", min: 1300, max: 1600, msp: 0 },
-    // West Bengal
-    { crop: "Rice", cropHi: "धान", mandi: "Burdwan", district: "Purba Bardhaman", state: "West Bengal", cat: "grain", min: 2200, max: 2380, msp: 2183 },
-    { crop: "Potato", cropHi: "आलू", mandi: "Hooghly", district: "Hooghly", state: "West Bengal", cat: "vegetable", min: 1250, max: 1550, msp: 0 },
-    // Karnataka
-    { crop: "Rice", cropHi: "धान", mandi: "Shimoga", district: "Shimoga", state: "Karnataka", cat: "grain", min: 2220, max: 2410, msp: 2183 },
-    { crop: "Cotton", cropHi: "कपास", mandi: "Bellary", district: "Bellary", state: "Karnataka", cat: "cash", min: 6950, max: 7480, msp: 7121 },
-    // Andhra Pradesh & Telangana
-    { crop: "Chana", cropHi: "चना", mandi: "Kurnool", district: "Kurnool", state: "Andhra Pradesh", cat: "pulse", min: 5450, max: 5900, msp: 5440 },
-    { crop: "Cotton", cropHi: "कपास", mandi: "Warangal", district: "Warangal", state: "Telangana", cat: "cash", min: 7050, max: 7650, msp: 7121 },
-    // Tamil Nadu
-    { crop: "Rice", cropHi: "धान", mandi: "Thanjavur", district: "Thanjavur", state: "Tamil Nadu", cat: "grain", min: 2250, max: 2450, msp: 2183 },
-    // Odisha & Chhattisgarh
-    { crop: "Rice", cropHi: "धान", mandi: "Sambalpur", district: "Sambalpur", state: "Odisha", cat: "grain", min: 2183, max: 2310, msp: 2183 },
-    { crop: "Rice", cropHi: "धान", mandi: "Raipur", district: "Raipur", state: "Chhattisgarh", cat: "grain", min: 2200, max: 2360, msp: 2183 },
-    // Himachal Pradesh & Uttarakhand
-    { crop: "Tomato", cropHi: "टमाटर", mandi: "Solan", district: "Solan", state: "Himachal Pradesh", cat: "vegetable", min: 1800, max: 2600, msp: 0 },
-    { crop: "Wheat", cropHi: "गेहूं", mandi: "Haridwar", district: "Haridwar", state: "Uttarakhand", cat: "grain", min: 2280, max: 2470, msp: 2275 }
-];
+function normalizeMandiState(state) {
+    const name = String(state || "").trim();
+    const alias = MANDI_STATE_ALIASES.get(name.toLowerCase());
+    if (alias) return alias;
+    return MANDI_STATE_NAMES.get(name.toLowerCase()) || name;
+}
+
+// Government of India's state/UT district directory.
+const MANDI_DISTRICTS = {
+    "Andaman And Nicobar Islands": [
+        "Nicobars", "North And Middle Andaman", "South Andamans",
+    ],
+    "Andhra Pradesh": [
+        "Alluri Sitharama Raju", "Anakapalli", "Ananthapuramu", "Annamayya", "Bapatla", "Chittoor",
+        "Dr. B.R. Ambedkar Konaseema", "East Godavari", "Eluru", "Guntur", "Kakinada", "Krishna", "Kurnool",
+        "Markapuram", "Nandyal", "Ntr", "Palnadu", "Parvathipuram Manyam", "Polavaram", "Prakasam",
+        "Sri Potti Sriramulu Nellore", "Sri Sathya Sai", "Srikakulam", "Tirupati", "Visakhapatnam",
+        "Vizianagaram", "West Godavari", "Y.S.R. Kadapa",
+    ],
+    "Arunachal Pradesh": [
+        "Anjaw", "Bichom", "Changlang", "Dibang Valley", "East Kameng", "East Siang", "Kamle", "Keyi Panyor",
+        "Kra Daadi", "Kurung Kumey", "Leparada", "Lohit", "Longding", "Lower Dibang Valley", "Lower Siang",
+        "Lower Subansiri", "Namsai", "Pakke Kessang", "Papum Pare", "Shi Yomi", "Siang", "Tawang", "Tirap",
+        "Upper Siang", "Upper Subansiri", "West Kameng", "West Siang",
+    ],
+    "Assam": [
+        "Bajali", "Baksa", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", "Darrang",
+        "Dhemaji", "Dhubri", "Dibrugarh", "Dima Hasao", "Goalpara", "Golaghat", "Hailakandi", "Hojai",
+        "Jorhat", "Kamrup", "Kamrup Metro", "Karbi Anglong", "Kokrajhar", "Lakhimpur", "Majuli", "Marigaon",
+        "Nagaon", "Nalbari", "Sivasagar", "Sonitpur", "South Salmara Mancachar", "Sribhumi", "Tamulpur",
+        "Tinsukia", "Udalguri", "West Karbi Anglong",
+    ],
+    "Bihar": [
+        "Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga",
+        "Gaya", "Gopalganj", "Jamui", "Jehanabad", "Kaimur (Bhabua)", "Katihar", "Khagaria", "Kishanganj",
+        "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada",
+        "Pashchim Champaran", "Patna", "Purbi Champaran", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran",
+        "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali",
+    ],
+    "Chandigarh": [
+        "Chandigarh",
+    ],
+    "Chhattisgarh": [
+        "Balod", "Balodabazar-Bhatapara", "Balrampur-Ramanujganj", "Bastar", "Bemetara", "Bijapur", "Bilaspur",
+        "Dakshin Bastar Dantewada", "Dhamtari", "Durg", "Gariyaband", "Gaurela-Pendra-Marwahi",
+        "Janjgir-Champa", "Jashpur", "Kabeerdham", "Khairagarh-Chhuikhadan-Gandai", "Kondagaon", "Korba",
+        "Korea", "Mahasamund", "Manendragarh-Chirmiri-Bharatpur(M C B)", "Mohla-Manpur-Ambagarh Chouki",
+        "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sakti", "Sarangarh-Bilaigarh", "Sukma",
+        "Surajpur", "Surguja", "Uttar Bastar Kanker",
+    ],
+    "Dadra and Nagar Haveli and Daman and Diu": [
+        "Dadra And Nagar Haveli", "Daman", "Diu",
+    ],
+    "Delhi": [
+        "Central", "Central North", "East", "New Delhi", "North", "North East", "North West", "Old Delhi",
+        "Outer North", "South", "South East", "South West", "West",
+    ],
+    "Goa": [
+        "Kushavati", "North Goa", "South Goa",
+    ],
+    "Gujarat": [
+        "Ahmedabad", "Amreli", "Anand", "Arvalli", "Banas Kantha", "Bharuch", "Bhavnagar", "Botad",
+        "Chhotaudepur", "Dahod", "Dangs", "Devbhumi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar",
+        "Junagadh", "Kachchh", "Kheda", "Mahesana", "Mahisagar", "Morbi", "Narmada", "Navsari", "Panch Mahals",
+        "Patan", "Porbandar", "Rajkot", "Sabar Kantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad",
+        "Vav-Tharad",
+    ],
+    "Haryana": [
+        "Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hansi", "Hisar",
+        "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula",
+        "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar",
+    ],
+    "Himachal Pradesh": [
+        "Bilaspur", "Chamba", "Hamirpur", "Kangra", "Kinnaur", "Kullu", "Lahaul And Spiti", "Mandi", "Shimla",
+        "Sirmaur", "Solan", "Una",
+    ],
+    "Jammu And Kashmir": [
+        "Anantnag", "Bandipora", "Baramulla", "Budgam", "Doda", "Ganderbal", "Jammu", "Kathua", "Kishtwar",
+        "Kulgam", "Kupwara", "Poonch", "Pulwama", "Rajouri", "Ramban", "Reasi", "Samba", "Shopian", "Srinagar",
+        "Udhampur",
+    ],
+    "Jharkhand": [
+        "Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "East Singhbum", "Garhwa", "Giridih", "Godda",
+        "Gumla", "Hazaribagh", "Jamtara", "Khunti", "Koderma", "Latehar", "Lohardaga", "Pakur", "Palamu",
+        "Ramgarh", "Ranchi", "Sahebganj", "Saraikela Kharsawan", "Simdega", "West Singhbhum",
+    ],
+    "Karnataka": [
+        "Bagalkote", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru South", "Bengaluru Urban", "Bidar",
+        "Chamarajanagar", "Chikkaballapura", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere",
+        "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru",
+        "Raichur", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayanagara", "Vijayapura", "Yadgir",
+    ],
+    "Kerala": [
+        "Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode",
+        "Malappuram", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur", "Wayanad",
+    ],
+    "Ladakh": [
+        "Changthang", "Drass", "Kargil", "Leh Ladakh", "Nubra", "Sankoo", "Sham", "Zanskar",
+    ],
+    "Lakshadweep": [
+        "Lakshadweep District",
+    ],
+    "Madhya Pradesh": [
+        "Agar-Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal",
+        "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna",
+        "Gwalior", "Harda", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa (East Nimar)",
+        "Khargone (West Nimar)", "Maihar", "Mandla", "Mandsaur", "Mauganj", "Morena", "Narmadapuram",
+        "Narsimhapur", "Neemuch", "Niwari", "Pandhurna", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa",
+        "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi",
+        "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha",
+    ],
+    "Maharashtra": [
+        "Ahilyanagar", "Akola", "Amravati", "Beed", "Bhandara", "Buldhana", "Chandrapur",
+        "Chhatrapati Sambhajinagar", "Dharashiv", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon",
+        "Jalna", "Kolhapur", "Latur", "Mumbai", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik",
+        "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur",
+        "Thane", "Wardha", "Washim", "Yavatmal",
+    ],
+    "Manipur": [
+        "Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Jiribam", "Kakching",
+        "Kamjong", "Kangpokpi", "Noney", "Pherzawl", "Senapati", "Tamenglong", "Tengnoupal", "Thoubal",
+        "Ukhrul",
+    ],
+    "Meghalaya": [
+        "East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "Eastern West Khasi Hills",
+        "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", "South West Khasi Hills",
+        "West Garo Hills", "West Jaintia Hills", "West Khasi Hills",
+    ],
+    "Mizoram": [
+        "Aizawl", "Champhai", "Hnahthial", "Khawzawl", "Kolasib", "Lawngtlai", "Lunglei", "Mamit", "Saitual",
+        "Serchhip", "Siaha",
+    ],
+    "Nagaland": [
+        "Chumoukedima", "Dimapur", "Kiphire", "Kohima", "Longleng", "Meluri", "Mokokchung", "Mon", "Niuland",
+        "Noklak", "Peren", "Phek", "Shamator", "Tseminyu", "Tuensang", "Wokha", "Zunheboto",
+    ],
+    "Odisha": [
+        "Anugola", "Balangir", "Baleshwar", "Baragada", "Bhadrak", "Boudh", "Debagada", "Dhenkanal",
+        "Gajapati", "Ganjam", "Jagatsinghapur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamala", "Kataka",
+        "Kendrapada", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbhanj", "Nabarangpur", "Nayagada",
+        "Nuapada", "Puri", "Rayagada", "Sambalpur", "Subarnapur", "Sundaragada",
+    ],
+    "Puducherry": [
+        "Karaikal", "Puducherry",
+    ],
+    "Punjab": [
+        "Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Ferozepur", "Gurdaspur",
+        "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Malerkotla", "Mansa", "Moga", "Pathankot",
+        "Patiala", "Rupnagar", "S.A.S Nagar", "Sangrur", "Shahid Bhagat Singh Nagar", "Sri Muktsar Sahib",
+        "Tarn Taran",
+    ],
+    "Rajasthan": [
+        "Ajmer", "Alwar", "Balotra", "Banswara", "Baran", "Barmer", "Beawar", "Bharatpur", "Bhilwara",
+        "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Deeg", "Dholpur", "Didwana-Kuchaman",
+        "Dungarpur", "Ganganagar", "Hanumangarh", "Jaipur", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu",
+        "Jodhpur", "Karauli", "Khairthal-Tijara", "Kota", "Kotputli-Behror", "Nagaur", "Pali", "Phalodi",
+        "Pratapgarh", "Rajsamand", "Salumbar", "Sawai Madhopur", "Sikar", "Sirohi", "Tonk", "Udaipur",
+    ],
+    "Sikkim": [
+        "Gangtok", "Gyalshing", "Mangan", "Namchi", "Pakyong", "Soreng",
+    ],
+    "Tamil Nadu": [
+        "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode",
+        "Kallakurichi", "Kancheepuram", "Kanniyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai",
+        "Nagapattinam", "Namakkal", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem",
+        "Sivaganga", "Tenkasi", "Thanjavur", "The Nilgiris", "Theni", "Thiruvallur", "Thiruvarur",
+        "Thoothukkudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvannamalai",
+        "Vellore", "Viluppuram", "Virudhunagar",
+    ],
+    "Telangana": [
+        "Adilabad", "Bhadradri Kothagudem", "Hanumakonda", "Hyderabad", "Jagitial", "Jangoan",
+        "Jayashankar Bhupalapally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam",
+        "Kumuram Bheem Asifabad", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal Malkajgiri",
+        "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli",
+        "Rajanna Sircilla", "Ranga Reddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy",
+        "Warangal", "Yadadri Bhuvanagiri",
+    ],
+    "Tripura": [
+        "Dhalai", "Gomati", "Khowai", "North Tripura", "Sepahijala", "South Tripura", "Unakoti",
+        "West Tripura",
+    ],
+    "Uttar Pradesh": [
+        "Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh", "Baghpat",
+        "Bahraich", "Ballia", "Balrampur", "Banda", "Bara Banki", "Bareilly", "Basti", "Bhadohi", "Bijnor",
+        "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Farrukhabad",
+        "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur",
+        "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat",
+        "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow", "Mahoba",
+        "Mahrajganj", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar",
+        "Pilibhit", "Pratapgarh", "Prayagraj", "Rae Bareli", "Rampur", "Saharanpur", "Sambhal",
+        "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shrawasti", "Siddharthnagar", "Sitapur", "Sonbhadra",
+        "Sultanpur", "Unnao", "Varanasi",
+    ],
+    "Uttarakhand": [
+        "Almora", "Bageshwar", "Chamoli", "Champawat", "Dehradun", "Haridwar", "Nainital", "Pauri Garhwal",
+        "Pithoragarh", "Rudraprayag", "Tehri Garhwal", "Udham Singh Nagar", "Uttarkashi",
+    ],
+    "West Bengal": [
+        "Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly",
+        "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia",
+        "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur",
+        "Purulia", "South 24 Parganas", "Uttar Dinajpur",
+    ],
+};
+const MANDI_STATE_NAMES = new Map(
+    Object.keys(MANDI_DISTRICTS).map(stateName => [stateName.toLowerCase(), stateName])
+);
+const normalizeMandiDistrictName = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const MANDI_DISTRICT_ALIASES = new Map([
+    ["assam|kamrupmetropolitan", "Kamrup Metro"],
+    ["assam|karimganj", "Sribhumi"],
+    ["assam|morigaon", "Marigaon"],
+    ["assam|southsalmaramankachar", "South Salmara Mancachar"],
+    ["bihar|eastchamparan", "Purbi Champaran"],
+    ["bihar|kaimur", "Kaimur (Bhabua)"],
+    ["bihar|westchamparan", "Pashchim Champaran"],
+    ["chhattisgarh|balodabazar", "Balodabazar-Bhatapara"],
+    ["chhattisgarh|balrampur", "Balrampur-Ramanujganj"],
+    ["chhattisgarh|dantewada", "Dakshin Bastar Dantewada"],
+    ["chhattisgarh|gariaband", "Gariyaband"],
+    ["chhattisgarh|kabirdham", "Kabeerdham"],
+    ["chhattisgarh|kanker", "Uttar Bastar Kanker"],
+    ["chhattisgarh|manendragarhchirmiribharatpur", "Manendragarh-Chirmiri-Bharatpur(M C B)"],
+    ["chhattisgarh|mohlamanpurambagarhchowki", "Mohla-Manpur-Ambagarh Chouki"],
+    ["gujarat|aravalli", "Arvalli"],
+    ["gujarat|chhotaudaipur", "Chhotaudepur"],
+    ["gujarat|dang", "Dangs"],
+    ["gujarat|devbhoomidwarka", "Devbhumi Dwarka"],
+    ["gujarat|kutch", "Kachchh"],
+    ["gujarat|mehsana", "Mahesana"],
+    ["gujarat|panchmahal", "Panch Mahals"],
+    ["jharkhand|eastsinghbhum", "East Singhbum"],
+    ["jharkhand|sahibganj", "Sahebganj"],
+    ["jharkhand|seraikelakharsawan", "Saraikela Kharsawan"],
+    ["karnataka|bagalkot", "Bagalkote"],
+    ["karnataka|chikkaballapur", "Chikkaballapura"],
+    ["karnataka|ramanagara", "Bengaluru South"],
+    ["madhyapradesh|khandwa", "Khandwa (East Nimar)"],
+    ["madhyapradesh|khargone", "Khargone (West Nimar)"],
+    ["madhyapradesh|narsinghpur", "Narsimhapur"],
+    ["maharashtra|mumbaicity", "Mumbai"],
+    ["odisha|angul", "Anugola"],
+    ["odisha|balasore", "Baleshwar"],
+    ["odisha|bargarh", "Baragada"],
+    ["odisha|cuttack", "Kataka"],
+    ["odisha|deogarh", "Debagada"],
+    ["odisha|jagatsinghpur", "Jagatsinghapur"],
+    ["odisha|kandhamal", "Kandhamala"],
+    ["odisha|kendrapara", "Kendrapada"],
+    ["odisha|nayagarh", "Nayagada"],
+    ["odisha|sundargarh", "Sundaragada"],
+    ["punjab|sahibzadaajitsinghnagar", "S.A.S Nagar"],
+    ["punjab|shaheedbhagatsinghnagar", "Shahid Bhagat Singh Nagar"],
+    ["rajasthan|sriganganagar", "Ganganagar"],
+    ["tamilnadu|kanchipuram", "Kancheepuram"],
+    ["tamilnadu|kanyakumari", "Kanniyakumari"],
+    ["tamilnadu|nilgiris", "The Nilgiris"],
+    ["tamilnadu|thoothukudi", "Thoothukkudi"],
+    ["tamilnadu|tirupattur", "Tirupathur"],
+    ["tamilnadu|tiruvallur", "Thiruvallur"],
+    ["tamilnadu|tiruvarur", "Thiruvarur"],
+    ["telangana|hanamkonda", "Hanumakonda"],
+    ["telangana|jagtial", "Jagitial"],
+    ["telangana|jangaon", "Jangoan"],
+    ["telangana|jayashankarbhupalpally", "Jayashankar Bhupalapally"],
+    ["uttarpradesh|lakhimpurkheri", "Kheri"],
+    ["uttarpradesh|maharajganj", "Mahrajganj"],
+]);
+
+function normalizeMandiDistrict(state, district) {
+    const stateName = normalizeMandiState(state);
+    const districtName = String(district || "").trim();
+    const normalized = normalizeMandiDistrictName(districtName);
+    const canonical = (MANDI_DISTRICTS[stateName] || []).find(name => normalizeMandiDistrictName(name) === normalized);
+    return canonical || MANDI_DISTRICT_ALIASES.get(`${normalizeMandiDistrictName(stateName)}|${normalized}`) || districtName;
+}
 
 function guessMandiCategory(commodity) {
     const c = String(commodity).toLowerCase();
@@ -1152,10 +1378,10 @@ async function fetchLiveMandiRates(state = "all") {
     }
 
     try {
-        const url = `${MANDI_API.endpoint}?format=json&limit=${MANDI_API.allLimit}`;
+        const url = MANDI_API.endpoint;
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        const timeoutId = setTimeout(() => controller.abort(), 65000);
 
         const res = await fetch(url, {
             headers: { "Accept": "application/json" },
@@ -1180,7 +1406,8 @@ async function fetchLiveMandiRates(state = "all") {
             const crop = (r.commodity || "").trim();
             const mandi = (r.market || "").trim();
             const district = (r.district || "").trim();
-            const st = (r.state || "").trim();
+            const st = normalizeMandiState(r.state);
+            const arrivalDate = (r.arrival_date || "").trim();
             const min = Number(r.min_price || 0);
             const max = Number(r.max_price || 0);
             const modal = Number(r.modal_price || 0);
@@ -1192,7 +1419,8 @@ async function fetchLiveMandiRates(state = "all") {
                 crop,
                 cropHi: CROP_HI_MAP[crop] || crop,
                 mandi,
-                district: district || mandi,
+                arrivalDate,
+                district: normalizeMandiDistrict(st, district || mandi),
                 state: st,
                 cat: guessMandiCategory(crop),
                 min: min || modal || max,
@@ -1221,11 +1449,12 @@ async function fetchLiveMandiRates(state = "all") {
 }
 
 let activeMandiCat = "all";
-let activeMandiState = "";
-let activeMandiDistrict = "";
+let mandiStateTouched = false; // user ne khud rajya chuna?
+let activeMandiState = "Bihar";
+let activeMandiDistrict = "Begusarai";
 let lastPopulatedState = "";
 
-function populateDistrictDropdown(data) {
+function populateDistrictDropdown() {
     const select = document.getElementById("mandiDistrictFilter");
     if (!select) return;
 
@@ -1249,10 +1478,9 @@ function populateDistrictDropdown(data) {
         return;
     }
 
-    const stateData = data.filter(r => r.state === activeMandiState);
-    const districts = [...new Set(stateData.map(r => r.district).filter(Boolean))].sort();
+    const districts = MANDI_DISTRICTS[activeMandiState] || [];
 
-    select.innerHTML = `<option value="">— जिला चुनें (${districts.length}) —</option>`;
+    select.innerHTML = `<option value="">— सभी जिले (${districts.length}) —</option>`;
     districts.forEach(d => {
         const opt = document.createElement("option");
         opt.value = d;
@@ -1261,12 +1489,9 @@ function populateDistrictDropdown(data) {
     });
     select.disabled = districts.length === 0;
 
-    if (districts.length > 0) {
-        select.value = districts[0];
-        activeMandiDistrict = districts[0];
-    } else {
-        activeMandiDistrict = "";
-    }
+    const selectedDistrictExists = districts.includes(activeMandiDistrict);
+    if (!selectedDistrictExists) activeMandiDistrict = "";
+    select.value = activeMandiDistrict;
 
     lastPopulatedState = activeMandiState;
 }
@@ -1276,7 +1501,7 @@ async function renderMandi() {
     if (!tbody) return;
 
     if (!activeMandiState) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:#888;font-size:14px;">
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#888;font-size:14px;">
             👆 ${currentLang === "hi" ? "कृपया ऊपर से अपना <strong>राज्य</strong> चुनें" : "Please select your <strong>state</strong> above"}
         </td></tr>`;
         setText("bestMarketText", currentLang === "hi" ? "राज्य चुनने के बाद सुझाव दिखेगा।" : "Select a state to see recommendation.");
@@ -1290,7 +1515,7 @@ async function renderMandi() {
         return;
     }
 
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:25px;color:#888;">
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:25px;color:#888;">
         ${currentLang === "hi" ? "लाइव मंडी भाव लोड हो रहे हैं..." : "Loading live mandi rates..."}
     </td></tr>`;
 
@@ -1299,30 +1524,28 @@ async function renderMandi() {
 
     const liveData = await fetchLiveMandiRates(activeMandiState);
 
-    let source;
-    let isLive = false;
+    const source = Array.isArray(liveData) ? liveData : [];
+    const isLive = source.length > 0;
 
-    if (liveData && liveData.length > 0) {
-        source = liveData;
-        isLive = true;
-    } else {
-        const sampleFiltered = SAMPLE_MANDI_DATA.filter(r => r.state === activeMandiState);
-        source = sampleFiltered.length > 0 ? sampleFiltered : SAMPLE_MANDI_DATA;
-    }
-
-    populateDistrictDropdown(source);
+    populateDistrictDropdown();
 
     const updatedEl = document.getElementById("mandiUpdated");
     if (updatedEl) {
         if (isLive) {
             updatedEl.textContent = currentLang === "hi"
-                ? `● लाइव डेटा — ${new Date().toLocaleTimeString("hi-IN")}`
-                : `● Live data — ${new Date().toLocaleTimeString("en-IN")}`;
+                ? "● लाइव डेटा"
+                : "● Live data";
             updatedEl.style.color = "#2e7d32";
-        } else {
+        } else if (lastApiStatus === "OK") {
             updatedEl.textContent = currentLang === "hi"
-                ? "⚠️ नमूना भाव"
-                : "⚠️ Sample rates";
+                ? "⚠️ इस राज्य में लाइव भाव उपलब्ध नहीं"
+                : "⚠️ No live rates for this state";
+            updatedEl.style.color = "#e65100";
+        } else {
+            const apiError = lastApiStatus === "idle" ? "" : ` (${lastApiStatus})`;
+            updatedEl.textContent = currentLang === "hi"
+                ? `⚠️ लाइव API उपलब्ध नहीं${apiError}`
+                : `⚠️ Live API unavailable${apiError}`;
             updatedEl.style.color = "#e65100";
         }
     }
@@ -1346,10 +1569,10 @@ async function renderMandi() {
     tbody.innerHTML = "";
 
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:25px;color:#888;">
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:25px;color:#888;">
             ${currentLang === "hi"
-                ? `इस जिले (${activeMandiDistrict || activeMandiState}) में कोई भाव नहीं मिला।`
-                : `No records for ${activeMandiDistrict || activeMandiState}.`}
+                ? `इस ${activeMandiDistrict ? "जिले" : "राज्य"} (${activeMandiDistrict || activeMandiState}) के लिए अभी कोई लाइव भाव उपलब्ध नहीं है।`
+                : `No live rates are currently available for ${activeMandiDistrict || activeMandiState}.`}
         </td></tr>`;
         setText("bestMarketText", currentLang === "hi" ? "कोई डेटा नहीं।" : "No data.");
         return;
@@ -1388,6 +1611,7 @@ async function renderMandi() {
                 ${escapeHTML(row.mandi)}
                 <small>📍 ${escapeHTML(row.district || row.state)}</small>
             </td>
+            <td>${escapeHTML(row.arrivalDate || "—")}</td>
             <td>${escapeHTML(row.state)}</td>
             <td>${formatINR(row.min)}</td>
             <td>${formatINR(row.max)}</td>
@@ -1398,7 +1622,7 @@ async function renderMandi() {
 
     if (filtered.length > displayLimit) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td colspan="7" style="text-align:center;padding:15px;color:#888;font-size:12px;">
+        tr.innerHTML = `<td colspan="8" style="text-align:center;padding:15px;color:#888;font-size:12px;">
             ${currentLang === "hi"
                 ? `कुल ${filtered.length} में से ${displayLimit} दिखा रहे हैं`
                 : `Showing ${displayLimit} of ${filtered.length}`}
@@ -1431,6 +1655,7 @@ document.querySelectorAll("#mandiCategoryTabs .mandi-pill").forEach(pill => {
 });
 
 document.getElementById("mandiStateFilter")?.addEventListener("change", async e => {
+    mandiStateTouched = true;
     activeMandiState = e.target.value;
     activeMandiDistrict = "";
     lastPopulatedState = "";
@@ -1603,15 +1828,87 @@ function doctorFileToBase64(file) {
     });
 }
 
-async function diagnoseCropWithPlantId(crop, symptom, notes, imageFile) {
+// crop.health ke (server se aaye) jawab ko Crop Doctor ke box ke hisaab se badlo.
+function mapCropDoctorResult(data) {
+    const hi = currentLang === "hi";
+    if (data.notPlant) {
+        throw new Error(hi ? "फोटो में फसल/पौधा नहीं दिखा। पत्ती की पास से साफ़ फोटो लें।"
+                           : "No plant detected in the photo. Take a clear close-up of the leaf.");
+    }
+    if (data.empty || !data.disease) {
+        throw new Error(hi ? "फोटो से कोई निष्कर्ष नहीं निकला। दूसरी फोटो लें।"
+                           : "Could not reach a conclusion from the photo. Try another photo.");
+    }
+    if (data.healthy) {
+        return {
+            name: hi ? "पौधा स्वस्थ लग रहा है! 🌿" : "Plant looks healthy! 🌿",
+            confidence: `${Math.round((data.disease.probability || 0) * 100)}%`,
+            cause: hi ? "AI को फोटो में कोई बीमारी नहीं मिली।" : "AI didn't find any disease in the photo.",
+            organic: hi ? "नियमित देखभाल और सिंचाई जारी रखें।" : "Continue regular care and irrigation.",
+            chemical: hi ? "किसी दवा की जरूरत नहीं है।" : "No medicine is needed.",
+            prevention: hi ? "फसल की नियमित निगरानी करें।" : "Monitor the crop regularly."
+        };
+    }
+
+    const d = data.disease;
+    const ai = data.aiExplanation;
+    const bullets = arr => (arr && arr.length) ? arr.map(x => "• " + x).join("\n") : "";
+    const prob = d.probability || 0;
+
+    let cause = ai?.cause || [d.description, (d.symptoms || []).slice(0, 3).join("; ")].filter(Boolean).join("\n")
+        || (hi ? "AI द्वारा पहचाना गया।" : "Detected by AI.");
+    if (prob < 0.5) {
+        cause += "\n" + (hi ? "⚠️ पहचान कम पक्की है — कृषि विशेषज्ञ से पुष्टि करें।"
+                            : "⚠️ Low confidence — please confirm with an agriculture expert.");
+    }
+    if (data.alternatives?.length) {
+        cause += "\n" + (hi ? "अन्य संभावनाएँ: " : "Other possibilities: ") + data.alternatives.map(a => a.name).join(", ");
+    }
+
+    const safety = hi
+        ? "दवा डालने से पहले उत्पाद का लेबल पढ़ें, सुरक्षा किट पहनें और KVK/कृषि अधिकारी से पुष्टि करें।"
+        : "Read the product label, wear protective gear and confirm with your local KVK / agriculture officer before spraying.";
+    const chemList = bullets(d.chemical);
+
+    return {
+        name: ai?.name || d.name || "Unknown Disease",
+        confidence: `${Math.round(prob * 100)}%`,
+        cause,
+        organic: ai?.organic || bullets(d.organic) || (hi ? "कोई जैविक उपाय उपलब्ध नहीं मिला।" : "No biological treatment found."),
+        chemical: ai?.chemical || (chemList ? chemList + "\n" + safety : t("doctorNoChemical")),
+        prevention: ai?.prevention || bullets(d.prevention) || (hi ? "फसल की नियमित निगरानी करें।" : "Monitor regularly.")
+    };
+}
+
+async function diagnoseCropWithPlantId(crop, symptom, notes, imageFile, cropLabel = "", symptomLabel = "") {
     const imageData = await doctorFileToBase64(imageFile);
+
+    // 1) Pehle server ke /api/crop-doctor se (crop.health + Hindi samjhaana)
+    let cropDoctorRes = null;
+    try {
+        cropDoctorRes = await fetch(`${API_BASE}/api/crop-doctor`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imageData, lang: currentLang, crop: cropLabel, symptom: symptomLabel })
+        });
+    } catch (netErr) {
+        console.warn("Crop Doctor server unreachable, trying Plant.id:", netErr);
+    }
+    if (cropDoctorRes?.ok) {
+        return mapCropDoctorResult(await cropDoctorRes.json());
+    }
+    if (cropDoctorRes && (cropDoctorRes.status === 400 || cropDoctorRes.status === 429)) {
+        const err = await cropDoctorRes.json().catch(() => ({}));
+        throw new Error(err.message || `Crop Doctor error ${cropDoctorRes.status}`);
+    }
+    // 2) crop.health uplabdh nahi (503/404/502/network) -> purana Plant.id raasta
 
     const payload = {
         images: [imageData],
         similar_images: true
     };
 
-    const res = await fetch("/api/plant-health?details=treatment,common_names,description", {
+    const res = await fetch(`${API_BASE}/api/plant-health?details=treatment,common_names,description`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -1662,9 +1959,13 @@ function showDoctorDiagnosis(diagnosis, cropLabel) {
     setText("doctorDiseaseName", diagnosis.name);
     setText("doctorCause", `${diagnosis.cause} (${t("doctorConfidence")}: ${diagnosis.confidence})`);
     setText("doctorOrganicRemedy", diagnosis.organic);
-    setText("doctorChemicalRemedy", diagnosis.chemical);
+    setText("doctorChemicalRemedy", diagnosis.chemical || t("doctorNoChemical"));
     setText("doctorPreventionTip", diagnosis.prevention);
     setText("doctorDiseaseIcon", "🩺");
+    ["doctorCause", "doctorOrganicRemedy", "doctorChemicalRemedy", "doctorPreventionTip"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.whiteSpace = "pre-line";
+    });
 
     const resultBox = document.getElementById("doctorResultBox");
     if (resultBox) {
@@ -1684,12 +1985,13 @@ document.getElementById("checkDoctorBtn")?.addEventListener("click", async event
     const symptom = document.getElementById("doctorSymptomSelect").value;
     const notes = document.getElementById("doctorExtraNotes")?.value.trim() || "";
     const cropLabel = document.getElementById("doctorCropSelect").selectedOptions[0].text;
+    const symptomLabel = document.getElementById("doctorSymptomSelect").selectedOptions[0]?.text || "";
 
     if (doctorImageFile) {
         button.disabled = true;
         setDoctorStatus(t("doctorAnalyzing"));
         try {
-            const diagnosis = await diagnoseCropWithPlantId(crop, symptom, notes, doctorImageFile);
+            const diagnosis = await diagnoseCropWithPlantId(crop, symptom, notes, doctorImageFile, cropLabel, symptomLabel);
             showDoctorDiagnosis(diagnosis, cropLabel);
             setDoctorStatus("");
         } catch (error) {
@@ -1740,13 +2042,13 @@ const SCHEMES_DATA = [
       benefits: "खरीफ 2%, रबी 1.5% प्रीमियम।", eligibility: "अधिसूचित फसलों के किसान।",
       docs: "आधार, बैंक पासबुक, खसरा-खतौनी।",
       link: "https://pmfby.gov.in/", portalName: "PMFBY Portal ↗" },
-    { id: "kcc", cat: "financial", title: "किसान क्रेडिट कार्ड (KCC)", badge: "4% ब्याज पर ₹3 लाख",
-      desc: "खाद, बीज के लिए 4% ब्याज पर ₹3 लाख तक का ऋण।",
-      benefits: "₹3 लाख तक 4% पर।", eligibility: "किसान, पशुपालक।",
+    { id: "kcc", cat: "financial", title: "किसान क्रेडिट कार्ड (KCC)", badge: "कम ब्याज पर फसल ऋण",
+      desc: "खाद, बीज के लिए ब्याज सब्सिडी के साथ कम दर पर फसल ऋण (सीमा और दर पोर्टल/बैंक से जांचें)।",
+      benefits: "ब्याज सब्सिडी के साथ कम ब्याज दर।", eligibility: "किसान, पशुपालक।",
       docs: "खतौनी, आधार, PAN, फोटो।",
       link: "https://www.myscheme.gov.in/schemes/kcc", portalName: "KCC Details ↗" },
-    { id: "pmkusum", cat: "equipment", title: "PM कुसुम योजना (Solar Pump)", badge: "90% सोलर पंप सब्सिडी",
-      desc: "सोलर पंप पर 60% सब्सिडी + 30% बैंक ऋण।",
+    { id: "pmkusum", cat: "equipment", title: "PM कुसुम योजना (Solar Pump)", badge: "सोलर पंप पर भारी सब्सिडी",
+      desc: "सोलर पंप पर केंद्र/राज्य सब्सिडी और बैंक ऋण की सुविधा (राज्य व घटक के अनुसार अलग)।",
       benefits: "डीजल/बिजली से मुक्ति।", eligibility: "जमीन + जल स्रोत।",
       docs: "खतौनी, आधार, बैंक पासबुक।",
       link: "https://pmkusum.mnre.gov.in/", portalName: "PM Kusum Portal ↗" },
@@ -1817,18 +2119,17 @@ document.getElementById("printLedgerBtn")?.addEventListener("click", () => {
 
 /* ---------- 10. AI ASSISTANT (Gemini API) ---------- */
 const chatArea = document.getElementById("chatArea");
-let geminiApiKey = localStorage.getItem("kisanGeminiApiKey") || "";
+let aiServerStatus = "unknown"; // "on" | "off" | "unknown"
 
 function updateAIStatusBadge() {
     const aiStatus = document.querySelector(".ai-status");
-    if (aiStatus) {
-        if (geminiApiKey) {
-            aiStatus.textContent = currentLang === "hi" ? "● जेमिनी AI एक्टिव" : "● Gemini AI Active";
-            aiStatus.style.color = "#2e7d32";
-        } else {
-            aiStatus.textContent = currentLang === "hi" ? "● AI सहायक तैयार" : "● Assistant Ready";
-            aiStatus.style.color = "";
-        }
+    if (!aiStatus) return;
+    if (aiServerStatus === "on") {
+        aiStatus.textContent = currentLang === "hi" ? "● जेमिनी AI एक्टिव" : "● Gemini AI Active";
+        aiStatus.style.color = "#2e7d32";
+    } else {
+        aiStatus.textContent = currentLang === "hi" ? "● AI सहायक तैयार" : "● Assistant Ready";
+        aiStatus.style.color = "";
     }
 }
 
@@ -1915,57 +2216,44 @@ function renderChatWelcome() {
     addChatMessage(I18N[currentLang].aiWelcome2, "ai");
 }
 
+// AI ab server ke /api/ai-chat se chalta hai (key server par rehti hai, browser mein nahi).
+// null return = AI uplabdh nahi (server par key set nahi / offline) -> local salah chalegi.
 async function callGeminiAPI(query) {
-    if (!geminiApiKey) return null;
+    if (!navigator.onLine) return null;
 
-    const farmContext = savedCrops.length > 0
-        ? `Farmer's crops: ${savedCrops.map(c => `${c.name} (${c.area} acres)`).join(", ")}.`
-        : "";
-    const userProfileStr = farmerProfile ? `Farmer located in ${farmerProfile.district || ""}, ${farmerProfile.state || "India"}.` : "";
-
-    const promptText = `You are "Smart Kisan Saathi AI", a friendly digital agronomist for Indian farmers.
-${userProfileStr}
-${farmContext}
-Language: Respond in ${currentLang === "hi" ? "Hindi" : "Hinglish/English"}.
-1. Practical, scientifically accurate advice.
-2. For diseases/pests — cause, organic treatment, safe chemical dosage.
-3. Concise, warm, bullet points.
-4. Address farmer warmly (नमस्ते किसान भाई).
-
-Question: ${query}`;
-
-    const models = ["gemini-1.5-flash", "gemini-2.0-flash", "gemini-2.5-flash"];
-    let lastError = null;
-
-    for (const model of models) {
-        try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
-            const res = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: promptText }] }],
-                    generationConfig: { temperature: 0.7, maxOutputTokens: 600 }
-                })
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
-            }
-
-            const errJson = await res.json().catch(() => ({}));
-            lastError = new Error(errJson.error?.message || `API Error: ${res.status}`);
-            if (res.status !== 404) throw lastError;
-        } catch (e) {
-            lastError = e;
-            if (!String(e.message).includes("404") && !String(e.message).includes("not found")) {
-                throw e;
-            }
-        }
+    let res;
+    try {
+        res = await fetch(`${API_BASE}/api/ai-chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                query,
+                lang: currentLang,
+                crops: savedCrops.slice(0, 20).map(c => ({ name: c.name, area: c.area })),
+                district: farmerProfile?.district || "",
+                state: farmerProfile?.state || ""
+            })
+        });
+    } catch (netErr) {
+        // Server tak pahunch nahi paye (band hai / network) -> local salah chalegi
+        console.warn("AI server unreachable:", netErr);
+        aiServerStatus = "off";
+        updateAIStatusBadge();
+        return null;
     }
 
-    throw lastError || new Error("Gemini AI request failed");
+    if (res.status === 503 || res.status === 404) {
+        aiServerStatus = "off";
+        updateAIStatusBadge();
+        return null;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `AI error ${res.status}`);
+
+    aiServerStatus = "on";
+    updateAIStatusBadge();
+    return data.text || null;
 }
 
 function getFarmingAdvice(q) {
@@ -1985,7 +2273,7 @@ function getFarmingAdvice(q) {
         }
     }
 
-    if (s.includes("paddy") || s.includes("rice") || s.includes("धान")) {
+    if (/\b(paddy|rice)\b/.test(s) || s.includes("धान")) {
         return hi
             ? "🌾 धान:\n• झुलसा: वैलिडामाइसिन 2 मिली/L।\n• तना छेदक: कोराजन 60 मिली/एकड़।\n• खाद: DAP + पोटाश बेसल।"
             : "🌾 Paddy:\n• Blight: Validamycin 2ml/L.\n• Stem borer: Coragen 60ml/acre.\n• Fertilizer: DAP+Potash basal.";
@@ -2029,8 +2317,8 @@ function getFarmingAdvice(q) {
 
     if (s.includes("scheme") || s.includes("योजना") || s.includes("pm kisan") || s.includes("kcc")) {
         return hi
-            ? "🏛️ योजनाएं:\n• PM-KISAN: ₹6,000/वर्ष।\n• PMFBY: फसल बीमा।\n• KCC: 4% ब्याज पर ₹3 लाख।\n• PM कुसुम: सोलर पंप 90% सब्सिडी।"
-            : "🏛️ Schemes:\n• PM-KISAN: ₹6,000/yr.\n• PMFBY: Crop insurance.\n• KCC: ₹3L loan @ 4%.\n• PM-KUSUM: 90% solar pump subsidy.";
+            ? "🏛️ योजनाएं:\n• PM-KISAN: ₹6,000/वर्ष।\n• PMFBY: फसल बीमा।\n• KCC: ब्याज सब्सिडी के साथ कम दर पर ऋण।\n• PM कुसुम: सोलर पंप पर सब्सिडी।"
+            : "🏛️ Schemes:\n• PM-KISAN: ₹6,000/yr.\n• PMFBY: Crop insurance.\n• KCC: low-interest crop loan with interest subvention.\n• PM-KUSUM: solar pump subsidy.";
     }
 
     if (s.includes("yellow") || s.includes("पीली") || s.includes("पीला")) {
@@ -2083,16 +2371,22 @@ async function sendAIMessage() {
 
     let responseText = null;
 
-    if (geminiApiKey) {
-        try {
-            responseText = await callGeminiAPI(q);
-        } catch (err) {
-            console.warn("Gemini Error:", err);
-            showToast("Gemini Error: " + err.message, "error");
-        }
+    try {
+        responseText = await callGeminiAPI(q);
+    } catch (err) {
+        console.warn("AI Error:", err);
+        showToast(err.message || "AI error", "error");
     }
 
-    if (!responseText) responseText = getFarmingAdvice(q);
+    if (!responseText) {
+        responseText = getFarmingAdvice(q);
+        // Dawai/khad ki matra wali salah par suraksha chetavani
+        if (/\bml\b|g\/L|kg|मिली|किग्रा|\bEC\b/i.test(responseText)) {
+            responseText += currentLang === "hi"
+                ? "\n\n⚠️ दवा डालने से पहले उत्पाद का लेबल पढ़ें, सुरक्षा किट पहनें और अपने KVK/कृषि अधिकारी से पुष्टि करें।"
+                : "\n\n⚠️ Read the product label, wear protective gear and confirm with your local KVK / agriculture officer before spraying.";
+        }
+    }
 
     document.getElementById(typingId)?.remove();
     addChatMessage(responseText, "ai");
@@ -2412,11 +2706,11 @@ function updateProfile() {
 
     updateGreeting(currentLang);
 
-    setText("profileDisplayName", farmerProfile.name || "Farmer");
+    setText("profileDisplayName", farmerProfile.name || "Manish Kumar");
     setText("profileLocation", fullLoc || "India");
-    setText("topName", farmerProfile.name || "Farmer");
+    setText("topName", farmerProfile.name || "Manish Kumar");
     setText("topLocation", [farmerProfile.state, farmerProfile.country].filter(Boolean).join(", ") || "India");
-    setText("mobileMenuProfileName", farmerProfile.name || "Farmer");
+    setText("mobileMenuProfileName", farmerProfile.name || "Manish Kumar");
     setText("mobileMenuProfileLocation", [farmerProfile.state, farmerProfile.country].filter(Boolean).join(", ") || "India");
 
     const initials = (farmerProfile.name || "F")
@@ -2431,13 +2725,16 @@ function updateProfile() {
         if (editBtn) editBtn.style.display = "block";
     }
 
-    if (farmerProfile.state && !activeMandiState) {
+    const profileState = normalizeMandiState(farmerProfile.state);
+    if (profileState && !mandiStateTouched && activeMandiState !== profileState) {
         const stateSelect = document.getElementById("mandiStateFilter");
         if (stateSelect) {
-            const hasOption = Array.from(stateSelect.options).some(o => o.value === farmerProfile.state);
+            const hasOption = Array.from(stateSelect.options).some(o => o.value === profileState);
             if (hasOption) {
-                stateSelect.value = farmerProfile.state;
-                activeMandiState = farmerProfile.state;
+                stateSelect.value = profileState;
+                activeMandiState = profileState;
+                activeMandiDistrict = farmerProfile.district || "";
+                lastPopulatedState = "";
                 renderMandi();
             }
         }
@@ -2521,41 +2818,9 @@ document.getElementById("settingsLanguage")?.addEventListener("change", e => {
 });
 
 /* ---------- 16B. GEMINI API KEY, BACKUP, PWA ---------- */
-const geminiKeyInput = document.getElementById("geminiApiKey");
-const apiKeyBadge = document.getElementById("apiKeyBadge");
-
 function updateApiKeyUI() {
-    geminiApiKey = localStorage.getItem("kisanGeminiApiKey") || "";
-    if (geminiKeyInput) geminiKeyInput.value = geminiApiKey;
-    if (apiKeyBadge) {
-        if (geminiApiKey) {
-            apiKeyBadge.className = "key-badge configured";
-            apiKeyBadge.textContent = t("keyActive");
-        } else {
-            apiKeyBadge.className = "key-badge not-configured";
-            apiKeyBadge.textContent = t("keyNotConfigured");
-        }
-    }
     updateAIStatusBadge();
 }
-
-document.getElementById("toggleApiKeyVis")?.addEventListener("click", () => {
-    if (!geminiKeyInput) return;
-    geminiKeyInput.type = geminiKeyInput.type === "password" ? "text" : "password";
-});
-
-document.getElementById("saveApiKeyBtn")?.addEventListener("click", () => {
-    if (!geminiKeyInput) return;
-    const val = geminiKeyInput.value.trim();
-    if (val) {
-        localStorage.setItem("kisanGeminiApiKey", val);
-        showToast(t("apiKeySaved"), "success");
-    } else {
-        localStorage.removeItem("kisanGeminiApiKey");
-        showToast(t("apiKeyRemoved"), "info");
-    }
-    updateApiKeyUI();
-});
 
 document.getElementById("exportDataBtn")?.addEventListener("click", () => {
     const backupData = {
