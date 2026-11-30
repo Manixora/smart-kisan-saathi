@@ -37,17 +37,18 @@ const MANDI_STALE_MS = 6 * 60 * 60 * 1000;  // API fail ho to itna purana data c
 let mandiCache = null;                       // { at, records }
 let mandiInflight = null;
 
-// Sirf local development ke liye: page localhost:3000 se khule to API (4173) ko CORS se ijazat.
-// Zyada origins chahiye to .env mein CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500
-const LOCAL_DEV_ORIGINS = new Set([
+// Local development + GitHub Pages origins ko CORS ijazat.
+// Zyada origins chahiye to .env ya Render Environment mein CORS_ORIGINS=https://example.com,http://localhost:5500
+const ALLOWED_ORIGINS = new Set([
     "http://localhost:3000",
-    "http://127.0.0.1:3000"
+    "http://127.0.0.1:3000",
+    "https://manixora.github.io"
 ]);
 
-function applyDevCors(req, res) {
+function applyCors(req, res) {
     const origin = req.headers.origin;
     const extra = String(process.env.CORS_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-    if (!origin || !(LOCAL_DEV_ORIGINS.has(origin) || extra.includes(origin))) return;
+    if (!origin || !(ALLOWED_ORIGINS.has(origin) || extra.includes(origin))) return;
 
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -562,11 +563,14 @@ const server = http.createServer(async (req, res) => {
     const requestUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     try {
         if (requestUrl.pathname.startsWith("/api/")) {
-            applyDevCors(req, res);
+            applyCors(req, res);
             if (req.method === "OPTIONS") {
                 res.writeHead(204);
                 return res.end();
             }
+        }
+        if (requestUrl.pathname === "/api/health" && req.method === "GET") {
+            return sendJson(res, 200, { ok: true, service: "smart-kisan-saathi" });
         }
         if (requestUrl.pathname === "/api/mandi-rates") {
             if (req.method !== "GET") {
