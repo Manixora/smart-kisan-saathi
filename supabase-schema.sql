@@ -148,7 +148,8 @@ create policy "Farmers can manage own transactions"
     using ((select auth.uid()) = user_id)
     with check ((select auth.uid()) = user_id);
 
-grant all on public.farmer_transactions to authenticated;
+grant all on public.farmer_transactions to authenticated;
+
 
 -- Replace each user's synced list atomically so a failed insert cannot leave
 -- their previous cloud data deleted.
