@@ -1,3 +1,4 @@
+// ============================================================
 // ✅ 1. Supabase Keys
 // ============================================================
 window.SUPABASE_CONFIG = window.SUPABASE_CONFIG || {
@@ -1058,11 +1059,10 @@ if (navigator.geolocation) {
    MANDI — LIVE AGMARKNET API
    ============================================================ */
 
-// Local dev par localhost:4173, aur GitHub Pages / hosted frontend par Render backend URL use karein.
-const RENDER_API_URL = "https://YOUR-RENDER-SERVICE-NAME.onrender.com";
-const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
+// Agar page alag dev server (localhost:3000) se khula hai to API calls server.js (4173) par jayengi.
+const API_BASE = location.port === "3000" && ["localhost", "127.0.0.1"].includes(location.hostname)
     ? "http://127.0.0.1:4173"
-    : RENDER_API_URL;
+    : "";
 const MANDI_API = { endpoint: `${API_BASE}/api/mandi-rates` };
 
 let liveMandiCache = {};
