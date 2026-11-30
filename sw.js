@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kisan-saathi-v12';
+const CACHE_NAME = 'kisan-saathi-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -6,12 +6,20 @@ const ASSETS = [
   './script.js',
   './supabase-config.js',
   './manifest.json',
-  './icon.svg'  /* FIX: icon added to cache */
+  './icon.svg'
 ];
 
 self.addEventListener('install', (e) => {
+  // FIX: pehle cache.addAll() ek file fail hone par poora install fail kar deta tha.
+  // Ab har file alag try hoti hai, ek na mile to baaki cache ho jati hain.
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS.map((asset) =>
+          cache.add(asset).catch((err) => console.warn('SW precache skipped:', asset, err))
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -33,6 +41,10 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/api/')) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
 
   e.respondWith(
     fetch(e.request).then((res) => {
