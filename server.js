@@ -20,7 +20,7 @@ const STATIC_FILES = new Set([
     "/sw.js",
     "/manifest.json",
     "/icon.svg",
-    "/supabase-config.js" // FIX: sw.js isko cache karta hai, pehle yahan 404 aata tha
+    "/supabase-config.js" // FIX: sw.js isko cache karta hai, pehle yahan 404 aata 
 ]);
 const SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
