@@ -18,7 +18,7 @@ alter table public.farmer_profiles
 alter table public.farmer_profiles
     add column if not exists email text default '';
 
--- ============================================
+-- ===========================================
 -- Row Level Security
 -- ============================================
 alter table public.farmer_profiles enable row level security;
