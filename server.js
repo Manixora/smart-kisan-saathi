@@ -190,6 +190,9 @@ async function proxyMandiRates(res) {
             return sendJson(res, 200, { total: mandiCache.records.length, count: mandiCache.records.length, records: mandiCache.records, cachedAt: mandiCache.at, stale: true });
         }
         const timedOut = error.name === "AbortError";
+        const upstreamStatus = Number.isInteger(error.status) ? error.status : "unavailable";
+        const errorCode = typeof error.cause?.code === "string" ? error.cause.code : error.name || "unknown";
+        console.error(`[Mandi] Upstream request failed (status: ${upstreamStatus}, cause: ${errorCode}).`);
         sendJson(res, timedOut ? 504 : (error.status && error.status < 500 ? error.status : 502), {
             message: timedOut ? "Mandi API request timed out." : "Mandi API request failed."
         });
