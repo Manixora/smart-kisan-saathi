@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" class="neon-auth-enabled">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create account - Smart Kisan Saathi</title>
+<meta name="theme-color" content="#2e7d32">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="auth-design.css">
+<script src="neon-config.js"></script>
+<script type="module" src="auth-page.js"></script>
+</head>
+<body data-auth-mode="signup">
+<section class="auth-gate" id="authGate" aria-labelledby="authTitle">
+  <div class="auth-shell auth-design">
+    <section class="auth-intro-panel" aria-label="Smart Kisan Saathi">
+      <a class="auth-brand" href="index.html" aria-label="Smart Kisan Saathi home">
+        <img src="logo.png" alt="" width="58" height="58">
+        <span>Smart <strong>Kisan Saathi</strong></span>
+      </a>
+      <div class="auth-intro-copy">
+        <span class="auth-eyebrow"><span class="auth-pulse"></span> YOUR DIGITAL FARMING PARTNER</span>
+        <h2>खेती बने <em>स्मार्ट</em>,<br>किसान बने <em>आत्मनिर्भर</em></h2>
+        <p>आपकी खेती के हर कदम पर — सही जानकारी, सही समय पर।</p>
+      </div>
+      <div class="auth-feature-list">
+        <div class="auth-feature"><span>↗</span><div><strong>मंडी भाव</strong><small>ताज़ा बाज़ार जानकारी</small></div></div>
+        <div class="auth-feature"><span>✿</span><div><strong>फसल सलाह</strong><small>बेहतर फसल के लिए सुझाव</small></div></div>
+        <div class="auth-feature"><span>₹</span><div><strong>लाभ कैलकुलेटर</strong><small>कमाई और खर्च का हिसाब</small></div></div>
+      </div>
+      <div class="auth-farm-scene" aria-hidden="true">
+        <div class="auth-sun"></div><div class="auth-hill auth-hill-back"></div><div class="auth-hill auth-hill-front"></div>
+        <div class="auth-field-lines"></div><div class="auth-farm-house"><span></span><i></i></div>
+        <div class="auth-tractor">🚜</div><div class="auth-scene-caption">स्मार्ट खेती • समृद्ध किसान</div>
+      </div>
+    </section>
+    <div class="auth-right-column">
+      <div class="auth-panel">
+        <nav class="auth-tabs" aria-label="Account access">
+          <a class="auth-tab" id="loginTab" href="login.html">Login</a>
+          <a class="auth-tab active" id="signupTab" href="signup.html">Register</a>
+        </nav>
+        <div class="auth-card-heading">
+          <span class="auth-mini-leaf" aria-hidden="true">✦</span>
+          <h1 id="authTitle" data-i18n="authSignupTitle">Create your account</h1>
+          <p id="authSubtitle" class="auth-subtitle" data-i18n="authSignupSubtitle">Create an account to save your profile and access online services.</p>
+        </div>
+        <form id="authForm" class="auth-form" role="tabpanel" aria-labelledby="signupTab">
+          <div class="form-group" id="authEmailGroup">
+            <label for="authEmailInput" data-i18n="authEmail"><span aria-hidden="true">✉</span> Email</label>
+            <input id="authEmailInput" type="email" autocomplete="email" required>
+          </div>
+          <div class="form-group" id="authPasswordGroup">
+            <label for="authPasswordInput" data-i18n="authPassword"><span aria-hidden="true">▣</span> Password</label>
+            <input id="authPasswordInput" type="password" autocomplete="new-password" minlength="8" required>
+            <div class="auth-forgot-link" id="authForgotLink" hidden>
+              <button type="button" id="authForgotPassword" data-i18n="authForgotPassword">Forgot password?</button>
+            </div>
+          </div>
+          <div id="authResetPasswordFields" hidden>
+            <div class="form-group">
+              <label for="authNewPasswordInput" data-i18n="authNewPassword">New password</label>
+              <input id="authNewPasswordInput" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <div class="form-group">
+              <label for="authConfirmPasswordInput" data-i18n="authConfirmPassword">Confirm new password</label>
+              <input id="authConfirmPasswordInput" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+          </div>
+          <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+          <button type="button" class="auth-back-button" id="authBackToLogin" data-i18n="authBackToLogin" hidden>← Back to Login</button>
+          <div id="authVerificationActions" class="auth-verification-actions" hidden>
+            <label for="authVerificationCode" data-i18n="authVerificationCodeLabel">Email verification code</label>
+            <input id="authVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" data-i18n-placeholder="authVerificationCodePlaceholder" placeholder="Enter the code from your email">
+            <button type="button" class="auth-submit" id="authVerifyCode" data-i18n="authVerifyCode">Verify email</button>
+            <button type="button" class="guest-continue" id="authResendVerification" data-i18n="authResendVerification">Resend verification code</button>
+          </div>
+          <button type="submit" class="auth-submit" id="authSubmit" data-i18n="authSignupButton">Create account</button>
+        </form>
+        <div class="auth-divider"><span data-i18n="authDivider">or</span></div>
+        <button type="button" class="auth-google-button" id="authGoogleSignIn">
+          <span class="auth-google-mark" aria-hidden="true">G</span>
+          <span data-i18n="authGoogleSignIn">Continue with Google</span>
+        </button>
+        <button type="button" class="guest-continue" id="guestContinue" data-i18n="authContinueAsGuest">Continue without an account</button>
+        <p id="authSecurityNote" class="auth-security-note" data-i18n="authGuestNote">Guest data stays on this device. Sign in for AI, crop diagnosis, and live mandi prices.</p>
+      </div>
+      <p class="auth-bottom-note">खेती • तकनीक • तरक्की <span>✦</span></p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

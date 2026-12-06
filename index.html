@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en" class="neon-auth-enabled">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Kisan Saathi</title>
+<link rel="canonical" href="https://smart-kisan-saathi.onrender.com/">
+<meta name="theme-color" content="#2e7d32">
+<meta name="description" content="A modern digital farming assistant for Indian farmers.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="dashboard">
+<div id="pwaSplash" class="pwa-splash" aria-hidden="true">
+  <video class="pwa-splash-video" autoplay muted playsinline preload="auto" aria-hidden="true">
+    <source src="splash-intro.mp4" type="video/mp4">
+  </video>
+  <div class="pwa-splash-glow"></div>
+  <div class="pwa-splash-content">
+    <img src="logo.png" alt="Smart Kisan Saathi Logo" class="pwa-splash-logo">
+    <h1 class="pwa-splash-title">Smart Kisan Saathi</h1>
+    <p class="pwa-splash-subtitle">डिजिटल किसान साथी 🌾</p>
+    <p class="pwa-splash-tagline">फसल • मौसम • मंडी भाव • AI सलाह</p>
+    <div class="pwa-splash-loader"><span></span></div>
+  </div>
+  <div class="pwa-splash-wave"></div>
+</div>
+
+<div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar" id="mainSidebar" aria-label="Main navigation">
+  <div class="logo"><img src="logo.png" alt="" class="sidebar-logo"><span>Kisan Saathi</span></div>
+  <nav>
+    <a href="#dashboard" data-section="dashboard-section" class="active" data-i18n="navDashboard">🏠 Dashboard</a>
+    <a href="#crops" data-section="crops-section" data-i18n="navCrops">🌱 My Crops</a>
+    <a href="#doctor" data-section="doctor-section" data-i18n="navDoctor">🩺 Crop Doctor</a>
+    <a href="#expenses" data-section="finance-section" data-i18n="navExpenses">💰 Expenses</a>
+    <a href="#profit" data-section="profit-section" data-i18n="navProfit">📊 Profit Calculator</a>
+    <a href="#tools" data-section="tools-section" data-i18n="navTools">🧮 Kisan Tools</a>
+    <a href="#weather" data-section="weather-section" data-i18n="navWeather">🌦️ Weather</a>
+    <a href="#mandi" data-section="mandi-section" data-i18n="navMandi">📈 Mandi Rates</a>
+    <a href="#schemes" data-section="schemes-section" data-i18n="navSchemes">🏛️ Sarkari Schemes</a>
+    <a href="#ai" data-section="ai-section" data-i18n="navAI">🤖 AI Assistant</a>
+    <a href="#reminders" data-section="reminders-section" data-i18n="navReminders">🔔 Reminders</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <a href="#settings" data-section="settings-section" data-i18n="navSettings">⚙️ Settings</a>
+    <a href="#profile" data-section="profile-section" data-i18n="navProfile">👨‍🌾 Profile</a>
+  </div>
+</aside>
+<button type="button" class="sidebar-backdrop" id="sidebarBackdrop" aria-label="Close navigation" hidden></button>
+
+<main class="main-content">
+
+  <header class="topbar">
+    <div class="topbar-heading">
+      <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Close navigation" aria-expanded="true" aria-controls="mainSidebar">
+        <span></span><span></span><span></span>
+      </button>
+      <div>
+        <h1 id="greetingText">Hello, Manish Kumar 👨‍🌾</h1>
+        <p data-i18n="welcome">Welcome back to Smart Kisan Saathi</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="offlineBadge" class="offline-badge" hidden>📴 Offline</span>
+      <div class="profile">
+        <div class="avatar" id="topAvatar">MK</div>
+        <div>
+          <strong id="topName">Manish Kumar</strong>
+          <small id="topLocation">India</small>
+        </div>
+      </div>
+      <div class="mobile-profile-menu">
+        <button type="button" id="mobileProfileMenuToggle" class="mobile-profile-menu-toggle"
+                aria-label="Open profile menu" aria-expanded="false" aria-controls="mobileProfileMenu">⋮</button>
+        <div id="mobileProfileMenu" class="mobile-profile-dropdown" hidden>
+          <div class="mobile-profile-summary">
+            <strong id="mobileMenuProfileName">Manish Kumar</strong>
+            <small id="mobileMenuProfileLocation">India</small>
+          </div>
+          <button type="button" class="mobile-profile-link" data-section="profile-section">
+            <span data-i18n="navProfile">👨‍🌾 Profile</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dashboard -->
+<section class="dashboard" id="dashboard-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="farmOverview">🌾 Farm Overview</h2>
+        <p data-i18n="farmOverviewText">Track your farming business at a glance.</p>
+      </div>
+      <button class="add-btn" data-action="add-crop" data-i18n="addCrop">+ Add Crop</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🌱</div>
+        <div><p data-i18n="totalCrops">Total Crops</p><h3 id="dashTotalCrops">0</h3></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💸</div>
+        <div><p data-i18n="totalExpenses">Total Expenses</p><h3 id="dashTotalExpense">₹0</h3></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div><p data-i18n="expectedIncome">Total Income</p><h3 id="dashTotalIncome">₹0</h3></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📈</div>
+        <div><p data-i18n="expectedProfit">Net Profit</p><h3 id="dashTotalProfit">₹0</h3></div>
+      </div>
+    </div>
+
+    <div class="content-grid">
+      <div class="dashboard-card">
+        <div class="card-header">
+          <div>
+            <h3 data-i18n="myCrops">My Crops</h3>
+            <p data-i18n="myCropsText">Your current crops</p>
+          </div>
+          <button data-goto="crops-section" data-i18n="viewAll">View All</button>
+        </div>
+        <div id="dashCropList"></div>
+      </div>
+
+      <div class="dashboard-card weather-card">
+        <div class="card-header">
+          <div>
+            <h3 data-i18n="todaysWeather">Today's Weather</h3>
+            <p data-i18n="farmingConditions">Farming conditions</p>
+          </div>
+          <span id="dashWeatherLocation">📍 India</span>
+        </div>
+        <div class="weather-main">
+          <div class="weather-icon" id="dashWeatherIcon">☀️</div>
+          <div>
+            <h2 id="dashTemperature">28°C</h2>
+            <p id="dashCondition">Sunny</p>
+          </div>
+        </div>
+        <div class="weather-details">
+          <div><span>💧</span><p data-i18n="humidity">Humidity</p><strong id="dashHumidity">62%</strong></div>
+          <div><span>💨</span><p data-i18n="wind">Wind</p><strong id="dashWind">12 km/h</strong></div>
+          <div><span>🌧️</span><p data-i18n="rain">Rain</p><strong id="dashRain">10%</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard-card quick-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="quickActions">Quick Actions</h3>
+          <p data-i18n="quickActionsText">Manage your farm quickly</p>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <button data-action="add-crop"><span>🌱</span><span data-i18n="qaAddCrop">Add Crop</span></button>
+        <button data-action="crop-doctor"><span>🩺</span><span data-i18n="qaDoctor">Crop Doctor</span></button>
+        <button data-action="add-expense"><span>💸</span><span data-i18n="qaAddExpense">Add Expense</span></button>
+        <button data-action="calc-profit"><span>📊</span><span data-i18n="qaCalcProfit">Calculate Profit</span></button>
+        <button data-action="mandi-rates"><span>📈</span><span data-i18n="qaMandi">Mandi Rates</span></button>
+        <button data-action="sarkari-schemes"><span>🏛️</span><span data-i18n="qaSchemes">Schemes</span></button>
+        <button data-action="ask-ai"><span>🤖</span><span data-i18n="qaAskAI">Ask AI Assistant</span></button>
+        <button data-action="kisan-tools"><span>🧮</span><span data-i18n="qaTools">Fertilizer & Soil</span></button>
+      </div>
+    </div>
+
+    <div id="weatherSmartAlert" class="weather-smart-alert" style="display:none"></div>
+
+    <div class="dashboard-card" id="dashPinnedMandiCard" style="display:none">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="pinnedMandiTitle">📌 Pinned Mandi Rates</h3>
+          <p data-i18n="pinnedMandiText">Your favorite crops & mandis at a glance</p>
+        </div>
+        <button data-goto="mandi-section" data-i18n="viewAll">View All</button>
+      </div>
+      <div id="dashPinnedMandiList" class="crop-khata-grid"></div>
+    </div>
+  </section>
+
+<section class="page-section" id="finance-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="expensesTitle">💰 Expenses & Income</h2>
+        <p data-i18n="expensesText">Track your farm's money and calculate profit.</p>
+      </div>
+      <div class="section-actions-row">
+        <button class="action-outline-btn" id="exportCsvBtn" data-i18n="exportCsvBtn">📥 Export CSV</button>
+        <button class="action-outline-btn" id="printLedgerBtn" data-i18n="printLedgerBtn">🖨️ Print Ledger</button>
+        <button class="add-btn" id="openFinanceForm" data-i18n="addTransaction">+ Add Transaction</button>
+      </div>
+    </div>
+
+    <div class="crop-form" id="financeForm">
+      <h3 data-i18n="addTransactionTitle">Add Transaction</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label data-i18n="transactionType">Transaction Type</label>
+          <select id="transactionType">
+            <option value="expense" data-i18n="expense">Expense</option>
+            <option value="income" data-i18n="income">Income</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="amountLabel">Amount (₹)</label>
+          <input type="number" id="transactionAmount" placeholder="e.g. 5000" min="0">
+        </div>
+        <div class="form-group">
+          <label data-i18n="categoryLabel">Category</label>
+          <select id="transactionCategory">
+            <option value="Seeds" data-i18n="seeds">Seeds</option>
+            <option value="Fertilizer" data-i18n="fertilizer">Fertilizer</option>
+            <option value="Pesticides" data-i18n="pesticides">Pesticides</option>
+            <option value="Labour" data-i18n="labour">Labour</option>
+            <option value="Irrigation" data-i18n="irrigation">Irrigation</option>
+            <option value="Equipment" data-i18n="equipment">Equipment</option>
+            <option value="Crop Sale" data-i18n="cropSale">Crop Sale</option>
+            <option value="Other" data-i18n="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="dateLabel">Date</label>
+          <input type="date" id="transactionDate">
+        </div>
+        <div class="form-group">
+          <label data-i18n="cropTagLabel">Crop (Optional)</label>
+          <select id="transactionCrop">
+            <option value="">General / सामान्य</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-buttons">
+        <button class="save-crop" id="saveTransaction" data-i18n="saveTransaction">Save Transaction</button>
+        <button class="cancel-crop" id="cancelFinance" data-i18n="cancel">Cancel</button>
+      </div>
+    </div>
+
+    <div class="stats-grid finance-stats">
+      <div class="stat-card"><div class="stat-icon">💸</div><div><p data-i18n="totalExpensesLabel">Total Expenses</p><h3 id="totalExpense">₹0</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">💰</div><div><p data-i18n="totalIncomeLabel">Total Income</p><h3 id="totalIncome">₹0</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">📈</div><div><p data-i18n="netProfitLabel">Net Profit</p><h3 id="netProfit">₹0</h3></div></div>
+    </div>
+
+    <div class="dashboard-card" id="cropKhataCard" style="display:none">
+      <div class="card-header">
+        <div><h3 data-i18n="cropKhataTitle">🌾 Crop-wise Khata</h3><p data-i18n="cropKhataText">Expense & profit per crop.</p></div>
+      </div>
+      <div id="cropKhataList" class="crop-khata-grid"></div>
+    </div>
+
+    <div class="dashboard-card" id="expenseChartCard" style="display:none">
+      <div class="card-header">
+        <div><h3 data-i18n="expenseBreakdown">Expense Breakdown</h3><p data-i18n="expenseBreakdownText">Where your money goes.</p></div>
+      </div>
+      <div id="expenseChart" class="bar-chart"></div>
+    </div>
+
+    <div class="dashboard-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="recentTransactions">Recent Transactions</h3>
+          <p data-i18n="recentTransactionsText">Your farming financial activity</p>
+        </div>
+      </div>
+      <div id="transactionList">
+        <p class="empty-message" data-i18n="noTransactions">No transactions yet.</p>
+      </div>
+    </div>
+  </section>
+
+<section class="page-section" id="crops-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="cropsTitle">🌾 My Crops</h2>
+        <p data-i18n="cropsText">Manage your crops and farming activities.</p>
+      </div>
+      <button class="add-btn" id="openCropForm" data-i18n="addNewCrop">+ Add New Crop</button>
+    </div>
+
+    <div class="crop-form" id="cropForm">
+      <h3 data-i18n="addNewCropTitle">Add New Crop</h3>
+      <div class="form-grid">
+        <div class="form-group"><label data-i18n="cropNameLabel">Crop Name</label><input type="text" id="cropName" placeholder="e.g. Wheat"></div>
+        <div class="form-group"><label data-i18n="landAreaLabel">Land Area (Acres)</label><input type="number" id="cropArea" placeholder="e.g. 2.5" min="0" step="0.1"></div>
+        <div class="form-group"><label data-i18n="sowingDateLabel">Sowing Date</label><input type="date" id="sowingDate"></div>
+        <div class="form-group"><label data-i18n="harvestDateLabel">Expected Harvest Date</label><input type="date" id="harvestDate"></div>
+      </div>
+      <label class="checkbox-inline">
+        <input type="checkbox" id="cropAutoReminders" checked>
+        <span data-i18n="autoRemindersChk">Auto-add irrigation & harvest reminders</span>
+      </label>
+      <div class="form-buttons">
+        <button class="save-crop" id="saveCrop" data-i18n="saveCropBtn">Save Crop</button>
+        <button class="cancel-crop" id="cancelCrop" data-i18n="cancelBtn">Cancel</button>
+      </div>
+    </div>
+
+    <div class="crop-grid" id="cropGrid"></div>
+  </section>
+
+<section class="page-section" id="weather-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="weatherTitle">🌦️ Weather & Farming Advice</h2>
+        <p data-i18n="weatherText">Check weather conditions for better farming decisions.</p>
+      </div>
+      <button class="add-btn" id="refreshWeather" data-i18n="refreshWeather">🔄 Refresh</button>
+    </div>
+
+    <div class="weather-location-card">
+      <div>
+        <span class="location-label" data-i18n="yourLocation">📍 Your Location</span>
+        <h3 id="weatherLocation">Detecting...</h3>
+      </div>
+      <div class="weather-search-bar">
+        <input type="text" id="weatherCityInput" data-i18n-placeholder="weatherSearchPlaceholder" placeholder="Search city / district...">
+        <button type="button" class="add-btn" id="searchWeatherBtn" data-i18n="searchBtn">🔍 Search</button>
+      </div>
+      <span class="live-status" data-i18n="liveWeather">● Live Weather</span>
+    </div>
+
+    <div class="weather-dashboard">
+      <div class="weather-main-card">
+        <div class="weather-big-icon" id="weatherIcon">☀️</div>
+        <div class="weather-temperature">
+          <h1 id="temperature">--°C</h1>
+          <h3 id="weatherCondition">--</h3>
+          <p><span data-i18n="feelsLike">Feels like</span> <strong id="feelsLike">--°C</strong></p>
+        </div>
+      </div>
+      <div class="weather-details-grid">
+        <div class="weather-info-card"><span>💧</span><p data-i18n="humidityLbl">Humidity</p><strong id="humidity">--%</strong></div>
+        <div class="weather-info-card"><span>💨</span><p data-i18n="windSpeedLbl">Wind Speed</p><strong id="windSpeed">-- km/h</strong></div>
+        <div class="weather-info-card"><span>🌧️</span><p data-i18n="rainChanceLbl">Rain Chance</p><strong id="rainChance">--%</strong></div>
+        <div class="weather-info-card"><span>🌡️</span><p data-i18n="uvIndexLbl">UV Index</p><strong id="uvIndex">--</strong></div>
+      </div>
+    </div>
+
+    <div class="farming-advice-card">
+      <div class="advice-icon">🌱</div>
+      <div>
+        <h3 data-i18n="todaysFarmingAdvice">Today's Farming Advice</h3>
+        <p id="farmingAdvice">--</p>
+      </div>
+    </div>
+
+    <div class="dashboard-card forecast-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="fiveDayForecast">5-Day Forecast</h3>
+          <p data-i18n="forecastText">Plan your farming activities.</p>
+        </div>
+      </div>
+      <div class="forecast-grid" id="forecastGrid"></div>
+    </div>
+  </section>
+
+<section class="page-section" id="mandi-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="mandiTitle">📈 Mandi Rates</h2>
+        <p data-i18n="mandiText">Live prices from Agmarknet — select state & district.</p>
+      </div>
+      <button class="add-btn" id="refreshMandi" data-i18n="refreshRates">🔄 Refresh Rates</button>
+    </div>
+
+    <div class="mandi-search-card">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="mandiSearch" data-i18n-placeholder="searchCropPlaceholder" placeholder="Search crop or mandi, e.g. Wheat">
+        <button id="voiceMandiSearch" type="button" class="voice-search-btn" title="बोलकर खोजें (Voice Search)" aria-label="बोलकर खोजें">🎙️</button>
+      </div>
+      <div class="mandi-state-box">
+        <select id="mandiStateFilter" aria-label="Select state">
+          <option value="">— राज्य चुनें (Select State) —</option>
+          <option value="Andaman And Nicobar Islands">(1) अंडमान और निकोबार द्वीपसमूह (Andaman and Nicobar Islands)</option>
+          <option value="Andhra Pradesh">(2) आंध्र प्रदेश (Andhra Pradesh)</option>
+          <option value="Arunachal Pradesh">(3) अरुणाचल प्रदेश (Arunachal Pradesh)</option>
+          <option value="Assam">(4) असम (Assam)</option>
+          <option value="Bihar" selected>(5) बिहार (Bihar)</option>
+          <option value="Chandigarh">(6) चंडीगढ़ (Chandigarh)</option>
+          <option value="Chhattisgarh">(7) छत्तीसगढ़ (Chhattisgarh)</option>
+          <option value="Dadra and Nagar Haveli and Daman and Diu">(8) दादरा और नगर हवेली और दमन और दीव (Dadra and Nagar Haveli and Daman and Diu)</option>
+          <option value="Delhi">(9) दिल्ली (Delhi)</option>
+          <option value="Goa">(10) गोवा (Goa)</option>
+          <option value="Gujarat">(11) गुजरात (Gujarat)</option>
+          <option value="Haryana">(12) हरियाणा (Haryana)</option>
+          <option value="Himachal Pradesh">(13) हिमाचल प्रदेश (Himachal Pradesh)</option>
+          <option value="Jammu And Kashmir">(14) जम्मू और कश्मीर (Jammu and Kashmir)</option>
+          <option value="Jharkhand">(15) झारखंड (Jharkhand)</option>
+          <option value="Karnataka">(16) कर्नाटक (Karnataka)</option>
+          <option value="Kerala">(17) केरल (Kerala)</option>
+          <option value="Ladakh">(18) लद्दाख (Ladakh)</option>
+          <option value="Lakshadweep">(19) लक्षद्वीप (Lakshadweep)</option>
+          <option value="Madhya Pradesh">(20) मध्य प्रदेश (Madhya Pradesh)</option>
+          <option value="Maharashtra">(21) महाराष्ट्र (Maharashtra)</option>
+          <option value="Manipur">(22) मणिपुर (Manipur)</option>
+          <option value="Meghalaya">(23) मेघालय (Meghalaya)</option>
+          <option value="Mizoram">(24) मिजोरम (Mizoram)</option>
+          <option value="Nagaland">(25) नागालैंड (Nagaland)</option>
+          <option value="Odisha">(26) ओडिशा (Odisha)</option>
+          <option value="Puducherry">(27) पुडुचेरी (Puducherry)</option>
+          <option value="Punjab">(28) पंजाब (Punjab)</option>
+          <option value="Rajasthan">(29) राजस्थान (Rajasthan)</option>
+          <option value="Sikkim">(30) सिक्किम (Sikkim)</option>
+          <option value="Tamil Nadu">(31) तमिलनाडु (Tamil Nadu)</option>
+          <option value="Telangana">(32) तेलंगाना (Telangana)</option>
+          <option value="Tripura">(33) त्रिपुरा (Tripura)</option>
+          <option value="Uttar Pradesh">(34) उत्तर प्रदेश (Uttar Pradesh)</option>
+          <option value="Uttarakhand">(35) उत्तराखंड (Uttarakhand)</option>
+          <option value="West Bengal">(36) पश्चिम बंगाल (West Bengal)</option>
+        </select>
+      </div>
+      <div class="mandi-district-box">
+        <select id="mandiDistrictFilter" aria-label="Select district">
+          <option value="Begusarai">Begusarai</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mandi-category-pills" id="mandiCategoryTabs">
+      <button class="mandi-pill active" data-cat="all">🌾 सभी (All)</button>
+      <button class="mandi-pill" data-cat="grain">🌾 अनाज (Grains)</button>
+      <button class="mandi-pill" data-cat="pulse">🌱 दालें (Pulses)</button>
+      <button class="mandi-pill" data-cat="oilseed">🌻 तिलहन (Oilseeds)</button>
+    </div>
+
+    <div class="dashboard-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="todaysMandiPrices">Today's Mandi Prices</h3>
+          <p data-i18n="comparePrices">Live government data — verify with your local mandi.</p>
+        </div>
+        <span id="mandiUpdated" data-i18n="sampleRates">Loading...</span>
+      </div>
+      <div id="mandiInfoLine" class="mandi-info-line" style="display:none;"></div>
+      <div class="table-container">
+        <table class="mandi-table">
+          <thead>
+            <tr>
+              <th data-i18n="thCrop">Crop</th>
+              <th data-i18n="thMandi">Mandi</th>
+              <th data-i18n="thMarketDate">Market Date</th>
+              <th data-i18n="thState">State</th>
+              <th data-i18n="thMinPrice">Min Price</th>
+              <th data-i18n="thMaxPrice">Max Price</th>
+              <th data-i18n="thAverage">Average</th>
+              <th>MSP Status</th>
+            </tr>
+          </thead>
+          <tbody id="mandiTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="best-market-card">
+      <div class="best-market-icon">⭐</div>
+      <div>
+        <h3 data-i18n="bestMarketTitle">Best Market Recommendation</h3>
+        <p id="bestMarketText">--</p>
+      </div>
+    </div>
+  </section>
+
+<section class="page-section" id="doctor-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="doctorTitle">🩺 Crop Doctor - फसल रोग विशेषज्ञ</h2>
+        <p data-i18n="doctorText">फसल और लक्षण चुनें, तुरंत बीमारी का नाम, जैविक व वैज्ञानिक इलाज पाएं।</p>
+      </div>
+      <span class="doctor-badge-top" data-i18n="doctorReady">● विशेषज्ञ परामर्श तैयार</span>
+    </div>
+
+    <div class="dashboard-card doctor-selector-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="doctorSelectTitle">फसल और लक्षण की जांच करें</h3>
+          <p data-i18n="doctorSelectSub">खेत में जो समस्या दिख रही है उसे नीचे से चुनें।</p>
+        </div>
+      </div>
+      <div class="form-grid doctor-grid">
+        <div class="form-group">
+          <label data-i18n="doctorAnalysisModeLabel">🔬 जांच का प्रकार</label>
+          <select id="doctorAnalysisMode">
+            <option value="crop" data-i18n="doctorCropMode">🌱 फसल रोग जांच</option>
+            <option value="insect" data-i18n="doctorInsectMode">🐛 कीट की पहचान</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="doctorCropLabel">🌾 अपनी फसल चुनें</label>
+          <select id="doctorCropSelect">
+            <option value="wheat">🌾 गेहूं (Wheat)</option>
+            <option value="paddy">🌾 धान / चावल (Paddy/Rice)</option>
+            <option value="mustard">🌼 सरसों (Mustard)</option>
+            <option value="potato">🥔 आलू (Potato)</option>
+            <option value="tomato">🍅 टमाटर (Tomato)</option>
+            <option value="chana">🌱 चना / दाल (Chickpea)</option>
+            <option value="cotton">☁️ कपास (Cotton)</option>
+            <option value="maize">🌽 मक्का (Maize)</option>
+            <option value="onion">🧅 प्याज़ (Onion)</option>
+            <option value="sugarcane">🎋 गन्ना (Sugarcane)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="doctorSymptomLabel">🔍 समस्या या लक्षण चुनें</label>
+          <select id="doctorSymptomSelect">
+            <option value="yellow_leaves">🍃 पत्तियां पीली पड़ना (Yellowing)</option>
+            <option value="white_rust">⚪ सफेद पाउडर या रतुआ (Rust/Powdery Mildew)</option>
+            <option value="spots_blight">🟤 पत्तियों पर भूरे/काले धब्बे व झुलसा (Blight)</option>
+            <option value="stem_borer">🐛 तना छेदक या इल्ली का प्रकोप (Stem/Pod Borer)</option>
+            <option value="leaf_curl">🔄 पत्तियां ऊपर या नीचे मुड़ना (Leaf Curl)</option>
+            <option value="wilt_root">🥀 पौधा अचानक सूखना / उकठा / जड़ गलन (Wilt)</option>
+            <option value="aphid_sucking">🐜 माहू, चेपा या रस चूसक कीट (Aphids/Whitefly)</option>
+          </select>
+        </div>
+      </div>
+      
+      <!-- ✅ Plant.id Photo Upload Tools -->
+      <div class="doctor-photo-tools">
+        <div class="doctor-photo-actions">
+          <label for="doctorCameraInput" class="save-crop doctor-photo-button" data-i18n="doctorTakePhoto">📷 फोटो लें</label>
+          <input id="doctorCameraInput" class="doctor-file-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+          <label for="doctorGalleryInput" class="doctor-gallery-button" data-i18n="doctorChoosePhoto">🖼️ गैलरी से फोटो चुनें</label>
+          <input id="doctorGalleryInput" class="doctor-file-input" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <p class="doctor-photo-note" data-i18n="doctorPhotoNote">फोटो जांच के लिए AI फसल-रोग सेवा को भेजी जाएगी। साफ़, पास से ली गई फोटो बेहतर रहती है।</p>
+        <div id="doctorPhotoPreview" class="doctor-photo-preview" hidden>
+          <img id="doctorPhotoImage" alt="Selected crop for diagnosis">
+          <button type="button" id="removeDoctorPhoto" class="doctor-gallery-button" data-i18n="doctorRemovePhoto">फोटो हटाएं</button>
+        </div>
+      </div>
+
+      <div class="form-buttons">
+        <button type="button" class="save-crop" id="checkDoctorBtn" data-i18n="checkDiseaseBtn">🩺 रोग की जांच व इलाज देखें</button>
+      </div>
+      <p id="doctorStatus" class="doctor-status" role="status" aria-live="polite"></p>
+      <p class="doctor-safety-note" data-i18n="doctorSafetyNote">AI की पहचान अनुमान है। दवा छिड़कने से पहले कृषि विशेषज्ञ से पुष्टि करें और हमेशा उत्पाद के लेबल व स्थानीय नियम मानें।</p>
+    </div>
+
+    <div id="doctorResultBox" class="doctor-result-card" style="display: none;">
+      <div class="doctor-result-header">
+        <div class="disease-icon" id="doctorDiseaseIcon">🩺</div>
+        <div class="disease-meta">
+          <span class="disease-tag" id="doctorCropName">गेहूं</span>
+          <h3 id="doctorDiseaseName">रोग का नाम</h3>
+          <p id="doctorCause">कारण एवं पहचान</p>
+        </div>
+        <button type="button" class="tts-btn doctor-tts-btn" id="doctorAudioBtn">🔊 <span class="tts-label" data-i18n="voiceListen">सुनें</span></button>
+      </div>
+
+      <div class="treatment-grid">
+        <div class="treatment-box organic-box">
+          <h4 data-i18n="doctorOrganicHeading">🌿 कम-जोखिम वाले कदम</h4>
+          <p id="doctorOrganicRemedy">--</p>
+        </div>
+        <div class="treatment-box chemical-box">
+          <h4 data-i18n="doctorChemicalHeading">💊 दवा संबंधी सलाह</h4>
+          <p id="doctorChemicalRemedy">--</p>
+        </div>
+      </div>
+
+      <div class="prevention-tip-box">
+        <h4>🛡️ आगे के लिए सुरक्षा सलाह (Prevention Tips)</h4>
+        <p id="doctorPreventionTip">--</p>
+      </div>
+    </div>
+  </section>
+
+<section class="page-section" id="schemes-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="schemesTitle">🏛️ प्रमुख सरकारी योजनाएं (Kisan Schemes)</h2>
+        <p data-i18n="schemesText">सरकारी सब्सिडी, वित्तीय सहायता और योजनाओं की पूरी जानकारी व सीधे लिंक।</p>
+      </div>
+      <div class="schemes-filter-pills" id="schemeFilterPills">
+        <button class="scheme-pill active" data-scheme-cat="all">सभी (All)</button>
+        <button class="scheme-pill" data-scheme-cat="financial">💰 आर्थिक सहायता</button>
+        <button class="scheme-pill" data-scheme-cat="insurance">🛡️ फसल सुरक्षा</button>
+        <button class="scheme-pill" data-scheme-cat="equipment">🚜 यंत्र व सिंचाई</button>
+      </div>
+    </div>
+
+    <div class="schemes-grid" id="schemesGrid"></div>
+  </section>
+
+<section class="page-section" id="ai-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="aiTitle">🤖 AI Farming Assistant</h2>
+        <p data-i18n="aiText">Get simple farming guidance for your crops.</p>
+      </div>
+      <div class="section-actions-row">
+        <button type="button" class="action-outline-btn" id="clearAIChat" data-i18n="clearChatBtn">🗑️ Clear Chat</button>
+        <span class="ai-status" data-i18n="aiReady">● Assistant Ready</span>
+      </div>
+    </div>
+
+    <div class="ai-assistant-card">
+      <div class="ai-header">
+        <div class="ai-avatar">🤖</div>
+        <div>
+          <h3 data-i18n="aiName">Kisan AI Assistant</h3>
+          <p data-i18n="aiSubtitle">Ask your farming question in simple language.</p>
+        </div>
+      </div>
+
+      <div class="chat-area" id="chatArea" role="log" aria-live="polite"></div>
+
+      <div class="suggested-questions">
+        <button data-question="Wheat me fertilizer kab dena chahiye?" data-i18n="sqFertilizer">🌾 Wheat fertilizer</button>
+        <button data-question="Crop me yellow leaves kyu ho rahi hain?" data-i18n="sqYellow">🍃 Yellow leaves</button>
+        <button data-question="Maize ki irrigation kaise kare?" data-i18n="sqIrrigation">💧 Irrigation</button>
+        <button data-question="Crop pests se kaise bachaye?" data-i18n="sqPest">🐛 Pest control</button>
+      </div>
+
+      <div id="voiceStatus" class="voice-status-banner" style="display: none;">
+        <span class="pulsing-mic">🎙️</span>
+        <span id="voiceStatusText" data-i18n="voiceListening">सुन रहे हैं... बोलिए (Listening...)</span>
+        <button id="cancelVoiceBtn" type="button" class="voice-cancel-btn">✕</button>
+      </div>
+
+      <p class="ai-photo-note" data-i18n="aiPhotoNote">Upload a crop photo for an AI-assisted disease check. The photo is sent to the configured crop analysis service.</p>
+      <div id="aiPhotoPreview" class="ai-photo-preview" hidden>
+        <img id="aiPhotoImage" alt="Selected crop photo">
+        <span id="aiPhotoName"></span>
+        <button type="button" id="removeAIPhoto" class="ai-photo-remove" data-i18n="aiPhotoRemove">Remove</button>
+      </div>
+      <div class="chat-input-area">
+        <input type="file" id="aiPhotoInput" class="ai-photo-input" accept="image/jpeg,image/png,image/webp">
+        <button type="button" id="aiPhotoButton" class="ai-photo-button" data-i18n="aiPhotoUpload" aria-label="Upload crop photo" title="Upload crop photo">📷 Photo</button>
+        <input type="text" id="aiInput" data-i18n-placeholder="askPlaceholder" placeholder="Ask your farming question...">
+        <button id="voiceAI" type="button" aria-label="बोलकर पूछें (Voice Input)" title="बोलकर पूछें (Voice Input)" class="voice-btn">🎙️</button>
+        <button id="sendAI" aria-label="Send message" data-i18n="sendBtn">➤</button>
+      </div>
+    </div>
+  </section>
+
+<section class="page-section" id="reminders-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="remindersTitle">🔔 Farming Reminders</h2>
+        <p data-i18n="remindersText">Never miss an important farming activity.</p>
+      </div>
+      <button class="add-btn" id="openReminderForm" data-i18n="addReminder">+ Add Reminder</button>
+    </div>
+
+    <div class="crop-form" id="reminderForm">
+      <h3 data-i18n="addReminderTitle">Add Farming Reminder</h3>
+      <div class="form-grid">
+        <div class="form-group"><label data-i18n="taskLbl">Task</label><input type="text" id="reminderTask" placeholder="e.g. Apply fertilizer"></div>
+        <div class="form-group"><label data-i18n="cropLbl">Crop</label><input type="text" id="reminderCrop" placeholder="e.g. Wheat"></div>
+        <div class="form-group"><label data-i18n="dateLbl">Date</label><input type="date" id="reminderDate"></div>
+        <div class="form-group"><label data-i18n="timeLbl">Time</label><input type="time" id="reminderTime"></div>
+      </div>
+      <div class="form-buttons">
+        <button class="save-crop" id="saveReminder" data-i18n="saveReminderBtn">Save Reminder</button>
+        <button class="cancel-crop" id="cancelReminder" data-i18n="cancelReminderBtn">Cancel</button>
+      </div>
+    </div>
+
+    <div class="stats-grid reminder-stats">
+      <div class="stat-card"><div class="stat-icon">🔔</div><div><p data-i18n="totalRemindersLbl">Total Reminders</p><h3 id="totalReminders">0</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">⏰</div><div><p data-i18n="pendingLbl">Pending</p><h3 id="pendingReminders">0</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div><p data-i18n="completedLbl">Completed</p><h3 id="completedReminders">0</h3></div></div>
+    </div>
+
+    <div class="dashboard-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="yourReminders">Your Farming Reminders</h3>
+          <p data-i18n="yourRemindersText">Keep track of important farming tasks.</p>
+        </div>
+      </div>
+      <div id="reminderList"><p class="empty-message" data-i18n="noReminders">No reminders yet.</p></div>
+    </div>
+  </section>
+
+<section class="page-section" id="profit-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="profitTitle">📊 Profit Calculator</h2>
+        <p data-i18n="profitText">Calculate your expected farming profit.</p>
+      </div>
+    </div>
+
+    <div class="dashboard-card profit-calculator-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="farmProfitCalc">Farm Profit Calculator</h3>
+          <p data-i18n="farmProfitCalcText">Enter your crop details and calculate profit.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label data-i18n="cropNameProfitLbl">Crop Name</label><input type="text" id="profitCropName" placeholder="e.g. Wheat"></div>
+        <div class="form-group"><label data-i18n="landAreaProfitLbl">Land Area (Acres)</label><input type="number" id="profitArea" min="0" step="0.1" placeholder="e.g. 2.5"></div>
+        <div class="form-group"><label data-i18n="expProductionLbl">Expected Production (Quintal)</label><input type="number" id="production" min="0" step="0.1" placeholder="e.g. 40"></div>
+        <div class="form-group"><label data-i18n="sellPriceLbl">Selling Price (₹/Quintal)</label><input type="number" id="sellingPrice" min="0" step="1" placeholder="e.g. 2500"></div>
+        <div class="form-group"><label data-i18n="totalExpenseLbl">Total Expense (₹)</label><input type="number" id="totalCost" min="0" step="1" placeholder="e.g. 25000"></div>
+      </div>
+      <div class="form-buttons">
+        <button type="button" class="save-crop" id="calculateProfit" data-i18n="calculateProfitBtn">📊 Calculate Profit</button>
+        <button type="button" class="cancel-crop" id="clearProfit" data-i18n="clearBtn">Clear</button>
+      </div>
+    </div>
+
+    <div class="stats-grid profit-results">
+      <div class="stat-card"><div class="stat-icon">📦</div><div><p data-i18n="expProductionResult">Expected Production</p><h3 id="resultProduction">0 Quintal</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">💰</div><div><p data-i18n="expIncomeLbl">Expected Income</p><h3 id="resultIncome">₹0</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">💸</div><div><p data-i18n="totalExpenseResultLbl">Total Expense</p><h3 id="resultExpense">₹0</h3></div></div>
+      <div class="stat-card"><div class="stat-icon">📈</div><div><p data-i18n="expProfitLbl">Expected Profit</p><h3 id="resultProfit">₹0</h3></div></div>
+    </div>
+  </section>
+
+<section class="page-section" id="tools-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="toolsTitle">🧮 Kisan Tools & Soil Health</h2>
+        <p data-i18n="toolsText">Fertilizer & seed calculator, Soil Health Card, and Kisan Helplines.</p>
+      </div>
+    </div>
+
+    <div class="dashboard-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="fertCalcTitle">🧪 Fertilizer & Seed Calculator</h3>
+          <p data-i18n="fertCalcText">Get recommended Urea, DAP, MOP, Zinc and seed quantity for your land.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label data-i18n="fertCropLbl">Select Crop</label>
+          <select id="fertCropSelect">
+            <option value="wheat">🌾 गेहूं (Wheat)</option>
+            <option value="paddy">🌾 धान (Paddy/Rice)</option>
+            <option value="mustard">🌼 सरसों (Mustard)</option>
+            <option value="maize">🌽 मक्का (Maize)</option>
+            <option value="potato">🥔 आलू (Potato)</option>
+            <option value="chana">🌱 चना (Chickpea)</option>
+            <option value="cotton">☁️ कपास (Cotton)</option>
+            <option value="sugarcane">🎋 गन्ना (Sugarcane)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="fertAreaLbl">Land Area</label>
+          <input type="number" id="fertAreaInput" min="0.1" step="0.1" placeholder="e.g. 2">
+        </div>
+        <div class="form-group">
+          <label data-i18n="fertUnitLbl">Unit</label>
+          <select id="fertUnitSelect">
+            <option value="acre">एकड़ (Acre)</option>
+            <option value="bigha">बीघा (Bigha - ~0.62 Acre)</option>
+            <option value="hectare">हेक्टेयर (Hectare - 2.47 Acre)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-buttons">
+        <button type="button" class="save-crop" id="calcFertilizerBtn" data-i18n="calcFertBtn">🧮 Calculate Dose</button>
+      </div>
+      <div id="fertResultBox" class="fert-result-grid" style="display:none;"></div>
+    </div>
+
+    <div class="dashboard-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="soilCardTitle">🌱 Soil Health Card (मिट्टी स्वास्थ्य कार्ड)</h3>
+          <p data-i18n="soilCardText">Save your soil test values so AI Assistant gives tailored advice.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label data-i18n="soilPhLbl">Soil pH (उदा. 7.2)</label><input type="number" id="soilPh" step="0.1" min="3" max="11" placeholder="6.5 - 7.5"></div>
+        <div class="form-group"><label data-i18n="soilNLbl">Nitrogen / N (kg/ha)</label><input type="number" id="soilN" min="0" placeholder="e.g. 240"></div>
+        <div class="form-group"><label data-i18n="soilPLbl">Phosphorus / P (kg/ha)</label><input type="number" id="soilP" min="0" placeholder="e.g. 18"></div>
+        <div class="form-group"><label data-i18n="soilKLbl">Potassium / K (kg/ha)</label><input type="number" id="soilK" min="0" placeholder="e.g. 210"></div>
+        <div class="form-group"><label data-i18n="soilOcLbl">Organic Carbon (%)</label><input type="number" id="soilOc" step="0.05" min="0" max="5" placeholder="e.g. 0.55"></div>
+      </div>
+      <div class="form-buttons">
+        <button type="button" class="save-crop" id="saveSoilBtn" data-i18n="saveSoilBtn">💾 Save Soil Card</button>
+        <button type="button" class="cancel-crop" id="clearSoilBtn" data-i18n="clearBtn">Clear</button>
+      </div>
+      <div id="soilSummary" class="soil-summary-box" style="display:none;"></div>
+    </div>
+
+    <div class="dashboard-card">
+      <div class="card-header">
+        <div>
+          <h3 data-i18n="helplineTitle">📞 Kisan Helpline & KVK Directory</h3>
+          <p data-i18n="helplineText">One-tap free agricultural helplines and official portals.</p>
+        </div>
+      </div>
+      <div class="helpline-grid">
+        <div class="helpline-item">
+          <h4>☎️ Kisan Call Center (KCC)</h4>
+          <p data-i18n="hlKccDesc">24×7 Free Agri Expert Advice (Toll-Free)</p>
+          <a href="tel:18001801551" class="helpline-call-btn">📞 1800-180-1551</a>
+        </div>
+        <div class="helpline-item">
+          <h4>🏛️ PM-KISAN Helpline</h4>
+          <p data-i18n="hlPmKisanDesc">Installment & e-KYC Support</p>
+          <a href="tel:155261" class="helpline-call-btn">📞 155261</a>
+        </div>
+        <div class="helpline-item">
+          <h4>🛡️ Krishi Rakshak (PMFBY)</h4>
+          <p data-i18n="hlPmfbyDesc">Crop Insurance & Loss Claim Helpline</p>
+          <a href="tel:14447" class="helpline-call-btn">📞 14447</a>
+        </div>
+        <div class="helpline-item">
+          <h4>🌐 KVK & Soil Portals</h4>
+          <p data-i18n="hlPortalDesc">Find nearest Krishi Vigyan Kendra</p>
+          <a href="https://kvk.icar.gov.in/" target="_blank" rel="noopener noreferrer" class="helpline-call-btn">🔗 KVK Portal ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<section class="page-section" id="profile-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="profileTitle">👨‍🌾 Farmer Profile</h2>
+        <p data-i18n="profileText">Manage your personal and farming information.</p>
+      </div>
+    </div>
+    <div class="profile-page-grid">
+      <!-- LEFT SIDE: Avatar Card -->
+      <div class="dashboard-card profile-card">
+        <div class="profile-large-avatar" id="profileAvatar">MK</div>
+        <h3 id="profileDisplayName">Farmer</h3>
+        <p id="profileLocation">India</p>
+        <span class="profile-badge" data-i18n="profileBadge">👨‍🌾 Farmer</span>
+      </div>
+
+      <!-- RIGHT SIDE: Personal Info + Password -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <!-- Personal Information Card -->
+        <div class="dashboard-card">
+          <div class="card-header">
+            <div>
+              <h3 data-i18n="personalInfo">Personal Information</h3>
+              <p data-i18n="personalInfoText">Update your farming profile.</p>
+            </div>
+            <button type="button" id="editProfileBtn" class="add-btn" data-i18n="profileEdit" style="display: none;">✏️ Edit profile</button>
+          </div>
+
+          <div class="form-group profile-account-email">
+            <label for="farmerEmail" data-i18n="profileAccountEmail">Account email</label>
+            <input type="email" id="farmerEmail" autocomplete="email" readonly data-i18n-placeholder="authSignedOut" placeholder="Not signed in" aria-describedby="profileAccountEmailHint">
+            <p id="profileAccountEmailHint" class="profile-email-hint" data-i18n="profileAccountEmailHint">The email linked to your account. It cannot be edited here.</p>
+          </div>
+
+          <div id="profileFormArea">
+            <p class="profile-form-hint" data-i18n="profileFormHint">Complete your farm details once. You can edit them later.</p>
+            <div class="form-grid">
+              <div class="form-group"><label for="farmerName" data-i18n="fullNameLbl">Full Name</label><input type="text" id="farmerName" autocomplete="name" data-i18n-placeholder="profileNamePlaceholder" placeholder="Enter your name" required></div>
+              <div class="form-group"><label for="farmerPhone" data-i18n="authPhone">Phone number</label><input type="tel" id="farmerPhone" autocomplete="tel" data-i18n-placeholder="profilePhonePlaceholder" placeholder="+91 98765 43210"></div>
+              <div class="form-group"><label for="farmerVillage" data-i18n="villageLbl">Village</label><input type="text" id="farmerVillage" autocomplete="address-line2" data-i18n-placeholder="profileVillagePlaceholder" placeholder="Enter village"></div>
+              <div class="form-group"><label for="farmerDistrict" data-i18n="districtLbl">District</label><input type="text" id="farmerDistrict" autocomplete="address-level2" data-i18n-placeholder="profileDistrictPlaceholder" placeholder="Enter district" required></div>
+              <div class="form-group"><label for="farmerState" data-i18n="stateLbl">State</label><input type="text" id="farmerState" autocomplete="address-level1" data-i18n-placeholder="profileStatePlaceholder" placeholder="Enter state" required></div>
+              <div class="form-group"><label for="farmerCountry" data-i18n="authCountry">Country</label><input type="text" id="farmerCountry" autocomplete="country-name" data-i18n-placeholder="profileCountryPlaceholder" placeholder="Enter country" required></div>
+            </div>
+            <div class="form-buttons">
+              <button class="save-crop" id="saveProfile" data-i18n="saveProfileBtn">Save Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Change Password Card -->
+        <div class="dashboard-card">
+          <div class="card-header">
+            <div>
+              <h3 data-i18n="changePasswordTitle">🔒 Change Password</h3>
+              <p data-i18n="changePasswordText">Change your account password.</p>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="profileCurrentPassword" data-i18n="authCurrentPassword">Current password</label>
+              <input type="password" id="profileCurrentPassword" autocomplete="current-password">
+            </div>
+            <div class="form-group">
+              <label for="profileNewPassword" data-i18n="authNewPassword">New Password</label>
+              <input type="password" id="profileNewPassword" autocomplete="new-password" minlength="8" data-i18n-placeholder="authNewPasswordPlaceholder" placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+              <label for="profileConfirmPassword" data-i18n="authConfirmPassword">Confirm Password</label>
+              <input type="password" id="profileConfirmPassword" autocomplete="new-password" minlength="8" data-i18n-placeholder="authConfirmPasswordPlaceholder" placeholder="Confirm new password">
+            </div>
+          </div>
+          <div class="form-buttons">
+            <button type="button" class="save-crop" id="savePasswordBtn" data-i18n="authUpdatePassword">Update Password</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+<section class="page-section" id="settings-section">
+    <div class="section-title">
+      <div>
+        <h2 data-i18n="settingsTitle">⚙️ Settings</h2>
+        <p data-i18n="settingsText">Manage your Smart Kisan Saathi preferences.</p>
+      </div>
+    </div>
+
+    <div class="dashboard-card settings-card">
+      <div class="card-header">
+        <div><h3 data-i18n="appPreferences">App Preferences</h3><p data-i18n="appPreferencesText">Customize how your app works.</p></div>
+      </div>
+      <div class="setting-item auth-account-row">
+        <div class="setting-info">
+          <div class="setting-icon">🔐</div>
+          <div>
+            <h4 data-i18n="authAccount">Account</h4>
+            <p id="authAccountStatus" data-i18n="authSignedOut">Not signed in</p>
+          </div>
+        </div>
+        <button type="button" class="auth-account-button" id="authAccountButton" data-i18n="authAccount">Account</button>
+      </div>
+      <div class="settings-list">
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-icon">🌐</div>
+            <div><h4 data-i18n="languageLbl">Language</h4><p data-i18n="languageText">Choose your preferred language.</p></div>
+          </div>
+          <select id="settingsLanguage">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-icon">🔔</div>
+            <div><h4 data-i18n="notificationsLbl">Notifications</h4><p data-i18n="notificationsText">Receive farming reminders and alerts.</p></div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="notificationToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-icon">🌙</div>
+            <div><h4 data-i18n="darkModeLbl">Dark Mode</h4><p data-i18n="darkModeText">Use dark appearance for the app.</p></div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="darkModeToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-icon">💾</div>
+            <div>
+              <h4 data-i18n="backupTitle">डेटा बैकअप और सुरक्षा</h4>
+              <p data-i18n="backupDesc">फोन बदलने या कैश हटने से डेटा सुरक्षित रखने के लिए बैकअप लें।</p>
+            </div>
+          </div>
+          <div class="backup-actions">
+            <button type="button" id="exportDataBtn" class="backup-btn export-btn" data-i18n="exportBtn">📥 बैकअप डाउनलोड करें</button>
+            <label for="importFileInput" class="backup-btn import-btn" data-i18n="importBtn">📤 बैकअप रीस्टोर करें</label>
+            <input type="file" id="importFileInput" accept=".json" style="display: none;">
+          </div>
+        </div>
+
+        <div class="setting-item" id="pwaInstallContainer" style="display: none;">
+          <div class="setting-info">
+            <div class="setting-icon">📲</div>
+            <div>
+              <h4 data-i18n="installAppTitle">फोन में ऐप इंस्टॉल करें</h4>
+              <p data-i18n="installAppDesc">होम स्क्रीन पर जोड़ें और बिना इंटरनेट भी इस्तेमाल करें।</p>
+            </div>
+          </div>
+          <button type="button" id="pwaInstallBtn" class="save-key-btn" data-i18n="installBtn">इंस्टॉल करें 📲</button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="dashboard-card settings-card">
+      <div class="card-header">
+        <div><h3 data-i18n="aboutTitle">About Smart Kisan Saathi</h3><p data-i18n="aboutText">Your digital farming companion.</p></div>
+      </div>
+      <div class="about-settings">
+        <p data-i18n="aboutDesc">🌾 Smart Kisan Saathi helps farmers manage crops, expenses, profit and farming activities in one place.</p>
+        <small data-i18n="versionText">Version 3.0 (Live Data Edition)</small>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+  <button type="button" class="mob-nav-item active" data-section="dashboard-section">
+    <span class="mob-nav-icon">🏠</span>
+    <span class="mob-nav-label" data-i18n="mobDashboard">होम</span>
+  </button>
+  <button type="button" class="mob-nav-item" data-section="crops-section">
+    <span class="mob-nav-icon">🌱</span>
+    <span class="mob-nav-label" data-i18n="mobCrops">फसलें</span>
+  </button>
+  <button type="button" class="mob-nav-item" data-section="doctor-section">
+    <span class="mob-nav-icon">🩺</span>
+    <span class="mob-nav-label" data-i18n="mobDoctor">डॉक्टर</span>
+  </button>
+  <button type="button" class="mob-nav-item" data-section="mandi-section">
+    <span class="mob-nav-icon">📈</span>
+    <span class="mob-nav-label" data-i18n="mobMandi">मंडी भाव</span>
+  </button>
+  <button type="button" class="mob-nav-item" data-section="ai-section">
+    <span class="mob-nav-icon">🤖</span>
+    <span class="mob-nav-label" data-i18n="mobAI">AI साथी</span>
+  </button>
+  <button type="button" class="mob-nav-item" data-section="settings-section">
+    <span class="mob-nav-icon">⚙️</span>
+    <span class="mob-nav-label" data-i18n="mobSettings">सेटिंग्स</span>
+  </button>
+</nav>
+
+
+<script src="neon-config.js"></script>
+<script type="module" src="neon-auth-loader.js"></script>
+<script src="script.js"></script>
+<script src="js/kisan-tools.js"></script>
+</body>
+</html>
