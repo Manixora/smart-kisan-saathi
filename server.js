@@ -1070,16 +1070,10 @@ async function issueGuestTrial(req, res) {
     const now = Date.now();
     const feature = payload.feature;
     const ipHash = hashGuestTrialBinding(clientIp(req));
-    if ((requirePersistentGuestTrials && !guestTrialPool) ||
-        (guestTrialPool && !hasPersistentGuestTrialSecret)) {
-        return sendJson(res, 503, {
-            message: "Guest previews require DATABASE_URL and a stable GUEST_TRIAL_SECRET on the server."
-        });
-    }
-
+    const usePersistentStore = Boolean(guestTrialPool && hasPersistentGuestTrialSecret);
     let trial;
     try {
-        trial = guestTrialPool
+        trial = usePersistentStore
             ? await getPersistentGuestTrial(feature, ipHash, now)
             : getMemoryGuestTrial(feature, ipHash, now);
     } catch (error) {
